@@ -1,6 +1,6 @@
 # Called by ci.yml after the desktop builds. Checks that the notices cover what the libraries link, strips the Linux libraries, checks that they
 # export the C ABI, and packs the libraries of every platform into a JAR with its POM. The library is loaded from the JAR and its ABI version
-# read on every platform that the JAR has. The release workflow adds the files to the draft release
+# read on every platform that the JAR has, with the foreign function API and with JNA. The release workflow adds the files to the draft release
 name: JVM archive
 
 on:
@@ -112,6 +112,15 @@ jobs:
             "packaging/jvm/packages/monero-native-jvm-$PACKAGE_VERSION.jar" "$abi"
           echo "abi=$abi" >> "$GITHUB_OUTPUT"
 
+      # JNA finds the folder of the platform by its resource prefix, which has to be the name of the folder in the JAR
+      - name: Load the library from the JAR with JNA
+        env:
+          ABI: ${{ steps.load.outputs.abi }}
+        run: |
+          jna=$(bash packaging/jvm/smoke/fetch-jna.sh "$RUNNER_TEMP/jna")
+          java -cp "$jna" --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/JnaSmoke.java \
+            "packaging/jvm/packages/monero-native-jvm-$PACKAGE_VERSION.jar" "$ABI"
+
       - name: Upload the JAR
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -166,3 +175,11 @@ jobs:
         env:
           ABI: ${{ needs.jar.outputs.abi }}
         run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/Smoke.java jar/monero-native-jvm-*.jar "$ABI"
+
+      - name: Load the library from the JAR with JNA
+        shell: bash
+        env:
+          ABI: ${{ needs.jar.outputs.abi }}
+        run: |
+          jna=$(bash packaging/jvm/smoke/fetch-jna.sh "$RUNNER_TEMP/jna")
+          java -cp "$jna" --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/JnaSmoke.java jar/monero-native-jvm-*.jar "$ABI"

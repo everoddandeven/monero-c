@@ -14,7 +14,7 @@ This is an alpha version. The C API can still change between versions.
 | `darwin-aarch64` | macOS, Apple silicon | macOS 15 | macOS 11.0 or newer |
 | `win32-x86-64` | Windows, x64 | GitHub `windows-latest` | Windows 8 or newer |
 
-The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the five folders, with the foreign function API. The folders are named as `Platform.RESOURCE_PREFIX` of [JNA](https://github.com/java-native-access/jna). Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
+The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the five folders, with the foreign function API and with [JNA](https://github.com/java-native-access/jna). The folders are named as `Platform.RESOURCE_PREFIX` of JNA, and the JNA test fails when the folder of its prefix is not in the JAR. Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
 
 Each folder has the same files as `runtimes/<rid>/native/` of the `Monero.Native` NuGet package: `libmonero_c.so` and `libusb-1.0.so.0` on Linux, `libmonero_c.dylib` and `libusb-1.0.0.dylib` on macOS, `monero_c.dll` and `libusb-1.0.dll` on Windows.
 
@@ -30,7 +30,7 @@ dependencies {
 
 Its coordinates, for when it is on a registry, are `io.github.libmonero:monero-native-jvm:<version>`.
 
-A JVM loads a library from a file, so a program extracts the files of its platform from the JAR into one directory and loads `libmonero_c` from there. Extract all of them: `libmonero_c` finds libusb next to itself (`$ORIGIN` on Linux, `@loader_path` on macOS). JNA extracts only the library that it loads, so extract the folder yourself and point `jna.library.path` at it. [`smoke/Smoke.java`](smoke/Smoke.java) does it with the foreign function API and reads the ABI version of the library. It is the check of the CI, and a reference for a loader.
+A JVM loads a library from a file, so a program extracts the files of its platform from the JAR into one directory and loads `libmonero_c` from there. Extract all of them: `libmonero_c` finds libusb next to itself (`$ORIGIN` on Linux, `@loader_path` on macOS). JNA extracts only the library that it loads, so extract the folder yourself and point `jna.library.path` at it. [`smoke/Smoke.java`](smoke/Smoke.java) does it with the foreign function API and [`smoke/JnaSmoke.java`](smoke/JnaSmoke.java) with JNA, and both read the ABI version of the library. They are the check of the CI, and a reference for a loader.
 
 ## Notes for callers
 
