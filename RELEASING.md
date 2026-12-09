@@ -47,6 +47,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
    * `monero_native-<version>.tar.gz`, the Dart package with the checksums of the archives above, ready for `dart pub publish`,
    * `MoneroC-<version>.xcframework.zip`, whose SHA-256 is the checksum of a Swift `binaryTarget`,
    * `monero-c_<version>_amd64.deb` and `monero-c_<version>_arm64.deb`,
+   * `monero-c-<version>-1.x86_64.rpm` and `monero-c-<version>-1.aarch64.rpm`, with the `-` where the package has the `~` of a prerelease, because GitHub changes it in a file name,
    * `SHA256SUMS.txt`.
 
    Nothing is public yet. If the run fails, delete the draft and the tag, fix it and tag again.

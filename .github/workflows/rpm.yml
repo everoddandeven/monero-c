@@ -1,6 +1,6 @@
 # Called by ci.yml after the Linux builds, which make the .rpm. Installs it on Fedora and on AlmaLinux, which is Red Hat Enterprise Linux 10 for this
 # purpose, as a user of those systems does: dnf brings what it requires, a program finds the library with CMake and with pkg-config and prints the ABI
-# version, rpm -V finds nothing changed, and the removal leaves nothing. The package is not in the release yet
+# version, rpm -V finds nothing changed, and the removal leaves nothing. The release waits for it and has the package
 name: RPM package
 
 on:

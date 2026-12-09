@@ -9,6 +9,7 @@
 | Dart | `monero_native-<version>.tar.gz` |
 | Swift | `MoneroC-<version>.xcframework.zip` |
 | Debian and Ubuntu | `monero-c_<version>_amd64.deb`, `monero-c_<version>_arm64.deb` |
+| Fedora and AlmaLinux 10 | `monero-c-<version>-1.x86_64.rpm`, `monero-c-<version>-1.aarch64.rpm`. Red Hat Enterprise Linux 9 and what is built from it have a libstdc++ that is too old |
 | The source | `monero-c-<version>.tar.gz`, with its submodules (the "Source code" archives of GitHub have none of them) |
 
 ## Verify a download
