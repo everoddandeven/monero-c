@@ -8,8 +8,8 @@ This is an alpha version. The C API can still change between versions.
 
 | Folder in the JAR | System | Library tested on | Needs |
 | --- | --- | --- | --- |
-| `linux-x86-64` | Linux, x86-64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
-| `linux-aarch64` | Linux, ARM64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
+| `linux-x86-64` | Linux, x86-64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
+| `linux-aarch64` | Linux, ARM64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
 | `darwin-x86-64` | macOS, Intel | macOS 15 | macOS 11.0 or newer |
 | `darwin-aarch64` | macOS, Apple silicon | macOS 15 | macOS 11.0 or newer |
 | `win32-x86-64` | Windows, x64 | GitHub `windows-latest` | Windows 8 or newer |
