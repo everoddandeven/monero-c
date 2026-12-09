@@ -72,7 +72,7 @@ LIBRARIES = (
      [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, MACOS)),
       (step("boost"), (LINUX, ANDROID, MACOS))]),
     ("libusb", "libusb/libusb", rf"v{VERSION}",
-     [(tarball("libusb", "tar.bz2"), (LINUX, MACOS, WINDOWS, README)), (step("libusb", "shared"), (LINUX, MACOS, WINDOWS))]),
+     [(tarball("libusb", "tar.bz2"), (LINUX, WINDOWS, README)), (step("libusb", "shared"), (LINUX, WINDOWS))]),
     ("hidapi", "libusb/hidapi", rf"hidapi-{VERSION}",
      [(tarball("hidapi", "tar.gz"), (LINUX, MACOS, WINDOWS, README)), (step("hidapi"), (LINUX, MACOS, WINDOWS))]),
 )

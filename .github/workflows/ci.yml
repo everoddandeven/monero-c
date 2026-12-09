@@ -188,7 +188,7 @@ jobs:
 
       - name: Install brew formulae (runtime libraries)
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install libsodium openssl@3 libusb unbound
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install libsodium openssl@3 unbound
           # the library links these Homebrew dylibs, so each one must exist before the tests run
           for dep in $(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}'); do
             case "$dep" in

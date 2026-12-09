@@ -187,7 +187,7 @@ set_target_properties(randomx PROPERTIES IMPORTED_LOCATION
 # monero-project's external dependencies
 ##############################################################################
 
-option(MONERO_C_STATIC_DEPENDENCIES "Prefer static third-party dependencies other than libusb" OFF)
+option(MONERO_C_STATIC_DEPENDENCIES "Prefer static third-party dependencies other than libusb, which macOS and Android do not link" OFF)
 
 if (MONERO_C_STATIC_DEPENDENCIES)
   set(Boost_USE_STATIC_LIBS ON)
@@ -245,26 +245,28 @@ endif()
 # Android builds monero-project without Trezor, the only user of libusb, hidapi and protobuf, and an app reaches USB devices
 # through the API of Android
 if (NOT ANDROID)
-  if (MONERO_C_STATIC_DEPENDENCIES)
-    set(MONERO_C_FIND_LIBRARY_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
-    if (WIN32)
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .dll.a .lib)
-    elseif (APPLE)
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .dylib)
+  # macOS builds it without Trezor too, and the library uses no function of libusb there. Linking it anyway made the library
+  # load libusb at run time from its own folder, which Flutter (it turns each dylib into a framework) and an XCFramework cannot give
+  if (NOT APPLE)
+    if (MONERO_C_STATIC_DEPENDENCIES)
+      set(MONERO_C_FIND_LIBRARY_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
+      if (WIN32)
+        set(CMAKE_FIND_LIBRARY_SUFFIXES .dll.a .lib)
+      else()
+        set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
+      endif()
+      find_library(MONERO_C_LIBUSB_SHARED_LIBRARY NAMES usb-1.0 libusb usb)
+      set(CMAKE_FIND_LIBRARY_SUFFIXES ${MONERO_C_FIND_LIBRARY_SUFFIXES})
+      if (NOT MONERO_C_LIBUSB_SHARED_LIBRARY OR
+          NOT EXISTS "${MONERO_C_LIBUSB_SHARED_LIBRARY}")
+        message(FATAL_ERROR "MONERO_C_STATIC_DEPENDENCIES requires a shared libusb library")
+      endif()
+      set(LibUSB_LIBRARIES ${MONERO_C_LIBUSB_SHARED_LIBRARY})
     else()
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
-    endif()
-    find_library(MONERO_C_LIBUSB_SHARED_LIBRARY NAMES usb-1.0 libusb usb)
-    set(CMAKE_FIND_LIBRARY_SUFFIXES ${MONERO_C_FIND_LIBRARY_SUFFIXES})
-    if (NOT MONERO_C_LIBUSB_SHARED_LIBRARY OR
-        NOT EXISTS "${MONERO_C_LIBUSB_SHARED_LIBRARY}")
-      message(FATAL_ERROR "MONERO_C_STATIC_DEPENDENCIES requires a shared libusb library")
-    endif()
-    set(LibUSB_LIBRARIES ${MONERO_C_LIBUSB_SHARED_LIBRARY})
-  else()
-    find_library(usb_LIBRARY NAMES usb-1.0 libusb usb)
-    if (usb_LIBRARY)
-      set(LibUSB_LIBRARIES ${usb_LIBRARY})
+      find_library(usb_LIBRARY NAMES usb-1.0 libusb usb)
+      if (usb_LIBRARY)
+        set(LibUSB_LIBRARIES ${usb_LIBRARY})
+      endif()
     endif()
   endif()
 

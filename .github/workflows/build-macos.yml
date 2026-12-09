@@ -80,26 +80,6 @@ jobs:
       - name: Reset ccache statistics
         run: ccache --zero-stats
 
-      - name: Install libusb 1.0.27 (shared)
-        run: |
-          # ccache wraps the compilers, which the links in the libexec of its formula stand for
-          ccache_links="$(brew --prefix ccache)/libexec"
-          if [ -d "$ccache_links" ]; then
-            export PATH="$ccache_links:$PATH"
-          else
-            echo "::warning::ccache has no links in $ccache_links, so this step is not cached"
-          fi
-          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2
-          echo "ffaa41d741a8a3bee244ac8e54a72ea05bf2879663c098c82fc5757853441575  libusb-1.0.27.tar.bz2" | shasum -a 256 -c
-          tar -xf libusb-1.0.27.tar.bz2
-          cd libusb-1.0.27
-          # Dart's native-assets bundler rewrites install names to its temporary bundle directory.
-          export LDFLAGS="${LDFLAGS:-} -Wl,-headerpad_max_install_names"
-          ./configure --prefix=/usr/local --disable-static --enable-shared --disable-udev --with-pic
-          make
-          sudo make install
-          test -s /usr/local/lib/libusb-1.0.0.dylib
-
       # not the openssl@3 of brew: the images of the two architectures have different versions of it, and the one of intel is on a branch that is no
       # longer supported. This is the LTS that Linux and Android have. The certificates are in /etc/ssl, as macOS has them, and nothing is loaded
       # from the disk at run time (no engines and no providers)
@@ -219,8 +199,7 @@ jobs:
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
-          grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib' CMakeCache.txt
+          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
           cmake --build . -j3
           cd ..
 
@@ -232,17 +211,10 @@ jobs:
           echo "built: $built, in the library: $found"
           test -n "$built" && test "$found" = "$built"
 
-      - name: Relocate the bundled libusb
-        run: |
-          dependency=$(otool -L build/libmonero_c.dylib | awk '/libusb-1.0/ {print $1; exit}')
-          test -n "$dependency" || { echo "libusb is not dynamically linked"; exit 1; }
-          install_name_tool -change "$dependency" "@loader_path/libusb-1.0.0.dylib" build/libmonero_c.dylib
-
       - name: Stage the macOS build
         run: |
           mkdir -p dist
           cp build/libmonero_c.dylib dist/
-          cp /usr/local/lib/libusb-1.0.0.dylib dist/
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests dist/
 
