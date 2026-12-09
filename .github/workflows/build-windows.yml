@@ -220,6 +220,12 @@ jobs:
           test -n "$built" && test "$found" = "$built"
           test "$directory" = 'OPENSSLDIR: "C:/Program Files/Common Files/SSL"'
 
+      # the install rules: the DLL in bin/ and its import library in lib/, and a program that finds the installed library with CMake and with
+      # pkg-config. It comes after the step above, which changes the DLL of the build. The build is installed, and not compiled again
+      - name: Install the library and use it
+        shell: msys2 {0}
+        run: bash packaging/cmake/check-install.sh build "$PWD/install-test"
+
       - name: Stage the Windows build
         shell: msys2 {0}
         run: |

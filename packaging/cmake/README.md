@@ -6,7 +6,7 @@ The install rules of monero-c, for C and C++ programs that use the shared librar
 
 | Path | What |
 | --- | --- |
-| `lib/libmonero_c.so` (`libmonero_c.dll` in `bin/` on Windows) | The shared library |
+| `lib/libmonero_c.so` (`lib/libmonero_c.dylib` on macOS; `bin/libmonero_c.dll` and its import library `lib/libmonero_c.dll.a` on Windows) | The shared library |
 | `include/monero_c/` | The public headers, listed in [`headers.txt`](../common/headers.txt) |
 | `lib/cmake/monero_c/` | `find_package(monero_c)` |
 | `lib/pkgconfig/monero_c.pc` | `pkg-config monero_c` |
@@ -41,7 +41,7 @@ cc app.c $(pkg-config --cflags --libs monero_c)
 
 Include the header as `#include "monero_c.h"`. The headers include each other by their path under `include/monero_c/`, which is why the include path is that folder.
 
-[`test/`](test) is a program that does both, and the Linux build runs it on the install of every build.
+[`test/`](test) is a program that does both. The build of each system installs the library and runs it: Linux in `build-linux.yml`, with the paths of the packages, and macOS and Windows with [`check-install.sh`](check-install.sh), which also compares the installed files with the list that the rules should install. On Windows a program finds the DLL through `PATH`, and on macOS the executable has an rpath to the folder of the library.
 
 ## Packages
 
