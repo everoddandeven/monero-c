@@ -8,8 +8,8 @@
 | The JVM | `monero-native-jvm-<version>.jar` |
 | Dart | `monero_native-<version>.tar.gz` |
 | Swift | `MoneroC-<version>.xcframework.zip` |
-| Debian and Ubuntu | `monero-c_<version>_amd64.deb`, `monero-c_<version>_arm64.deb` |
-| Fedora and AlmaLinux 10 | `monero-c-<version>-1.x86_64.rpm`, `monero-c-<version>-1.aarch64.rpm`. Red Hat Enterprise Linux 9 and what is built from it have a libstdc++ that is too old |
+| Debian and Ubuntu | `libmonero-c<soversion>_<version>_<arch>.deb` and `libmonero-c-dev_<version>_<arch>.deb` for `amd64` and `arm64`: the library, and what a program needs to be built with it. Install both to build, the first to run |
+| Fedora and AlmaLinux 10 | `monero-c-<version>-1.<arch>.rpm` and `monero-c-devel-<version>-1.<arch>.rpm` for `x86_64` and `aarch64`: the library, and what a program needs to be built with it. Red Hat Enterprise Linux 9 and what is built from it have a libstdc++ that is too old |
 | The source | `monero-c-<version>.tar.gz`, with its submodules (the "Source code" archives of GitHub have none of them) |
 
 ## Verify a download

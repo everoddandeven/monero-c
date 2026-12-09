@@ -223,7 +223,7 @@ jobs:
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
+          cmake -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so' CMakeCache.txt
           cmake --build . -j3
           cd ..
@@ -262,10 +262,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Strip the library for the Debian package
-        run: strip --strip-unneeded build/libmonero_c.so
+      # the packages have the soname of the ABI, libmonero_c.so.0.4, and the files above don't: they are staged and run by the name libmonero_c.so.
+      # Only the library is linked again, with the soname, and nothing is compiled
+      - name: Link the library with the soname of the packages
+        run: |
+          cmake -DMONERO_C_VERSIONED_SONAME=ON build
+          cmake --build build --target monero_c
+          ls -l build/libmonero_c.so*
+          readelf -d build/libmonero_c.so | grep -E 'Library soname: \[libmonero_c\.so\.[0-9.]+\]'
 
-      # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb has the library and what it needs.
+      - name: Strip the library for the packages
+        run: strip --strip-unneeded "$(readlink -f build/libmonero_c.so)"
+
+      # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb packages have the library and what it needs.
       # Only the paths of the install change, so the build is not compiled again
       # bash: the container job runs a step with sh (dash) otherwise, which has no <<<
       - name: Install the library and use it
@@ -282,18 +291,21 @@ jobs:
           cc packaging/cmake/test/main.c "${pkg_config_args[@]}" -Wl,-rpath,"$PWD/install-test/lib/$multiarch" -o consumer-pc
           ./consumer-pc "$abi"
 
-      - name: Make the .deb package
+      # two packages: the runtime one, named after the soname of the library, and the development one, which needs the first of the same version
+      - name: Make the .deb packages
         run: |
           (cd build && cpack -G DEB)
-          deb=$(ls build/monero-c_*.deb)
-          dpkg-deb -I "$deb"
-          dpkg-deb -c "$deb"
-          # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
-          version=$(dpkg-deb -f "$deb" Version | tr '~' '-')
           mkdir -p deb
-          cp "$deb" "deb/monero-c_${version}_$(dpkg --print-architecture).deb"
+          for deb in build/libmonero-c*.deb; do
+            dpkg-deb -I "$deb"
+            dpkg-deb -c "$deb"
+            # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
+            version=$(dpkg-deb -f "$deb" Version | tr '~' '-')
+            cp "$deb" "deb/$(dpkg-deb -f "$deb" Package)_${version}_$(dpkg --print-architecture).deb"
+          done
+          test "$(ls deb | wc -l)" -eq 2
 
-      - name: Upload the .deb package
+      - name: Upload the .deb packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-native-deb-${{ matrix.cpu }}
@@ -301,7 +313,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # the same install rules for an .rpm, which rpm.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
+      # the same install rules for the .rpm packages, which rpm.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
       # of 64 bits in lib64, and not in lib/<multiarch> as Debian does. The dependencies of the package are the ones of the library, which
       # rpmbuild reads from it. Nothing after this step reads the install paths of the build
       - name: Make the .rpm package
@@ -314,15 +326,17 @@ jobs:
           done
           cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib64 build
           (cd build && cpack -G RPM)
-          package=$(ls build/monero-c-*.rpm)
-          rpm -qpi "$package"
-          rpm -qpl "$package"
-          # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
-          version=$(rpm -qp --queryformat '%{VERSION}' "$package" | tr '~' '-')
           mkdir -p rpm
-          cp "$package" "rpm/monero-c-${version}-$(rpm -qp --queryformat '%{RELEASE}.%{ARCH}' "$package").rpm"
+          for package in build/monero-c*.rpm; do
+            rpm -qpi "$package"
+            rpm -qpl "$package"
+            # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
+            version=$(rpm -qp --queryformat '%{VERSION}' "$package" | tr '~' '-')
+            cp "$package" "rpm/$(rpm -qp --queryformat '%{NAME}' "$package")-${version}-$(rpm -qp --queryformat '%{RELEASE}.%{ARCH}' "$package").rpm"
+          done
+          test "$(ls rpm | wc -l)" -eq 2
 
-      - name: Upload the .rpm package
+      - name: Upload the .rpm packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-native-rpm-${{ matrix.cpu }}
@@ -337,7 +351,7 @@ jobs:
         run: |
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-coverage -DBUILD_TESTS=ON -DENABLE_COVERAGE=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE
+          cmake -S . -B build-coverage -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DENABLE_COVERAGE=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE
           cmake --build build-coverage -j3
 
       - name: Stage the coverage build
@@ -362,7 +376,7 @@ jobs:
           flags="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-sanitizers -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
+          cmake -S . -B build-sanitizers -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined"
           cmake --build build-sanitizers -j3
@@ -388,7 +402,7 @@ jobs:
           flags="-fsanitize=thread -fno-omit-frame-pointer -fno-sanitize-recover=thread"
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-tsan -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
+          cmake -S . -B build-tsan -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread"
           cmake --build build-tsan -j3

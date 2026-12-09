@@ -126,6 +126,11 @@ jobs:
     needs: build-linux
     uses: ./.github/workflows/rpm.yml
 
+  package-deb:
+    name: package
+    needs: build-linux
+    uses: ./.github/workflows/deb.yml
+
   # The tests that need no daemon: the C unit tests of each platform, the ones of Linux again with the sanitizers, and the managed tests of the NuGet
   # package. No test runs on a tag, which has no builds with the sanitizers and with coverage
   test-linux:
@@ -600,7 +605,7 @@ jobs:
     name: release
     # a tag v* ends in a draft release with the libraries and the packages; publishing the draft pushes the package to GitHub Packages
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
-    needs: [build-linux, build-macos, build-windows, build-android, library-checks, package-nuget, package-android, package-jvm, package-dart, package-apple, package-rpm]
+    needs: [build-linux, build-macos, build-windows, build-android, library-checks, package-nuget, package-android, package-jvm, package-dart, package-apple, package-rpm, package-deb]
     permissions:
       contents: write # Creates the draft GitHub release.
       actions: read # Reads the CI run of main and downloads build artifacts.

@@ -36,9 +36,17 @@
   macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
 * The XCFramework has slices for iOS: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64), next to the macOS library. They have
   monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
-* The release has the `.rpm` packages for Fedora and AlmaLinux 10, `monero-c-<version>-1.x86_64.rpm` and `monero-c-<version>-1.aarch64.rpm`, next to the
-  `.deb` ones. A prerelease has a `-` in the file name where the package has a `~`, because GitHub changes that character. They need libstdc++ 3.4.30,
-  so they don't install on Red Hat Enterprise Linux 9.
+* The release has the `.rpm` packages for Fedora and AlmaLinux 10, next to the `.deb` ones. A prerelease has a `-` in the file name where the package has
+  a `~`, because GitHub changes that character. They need libstdc++ 3.4.30, so they don't install on Red Hat Enterprise Linux 9.
+* The library of Linux has a version in its soname: `libmonero_c.so.0.4` for the ABI 0.4, which is the major version once there is one and `0.<minor>`
+  before, as `find_package()` matches it. `cmake --install` puts the real file `libmonero_c.so.0.4.0` and the symlinks in the prefix. A program that
+  links the library asks for the soname. `-DMONERO_C_VERSIONED_SONAME=OFF` leaves it out. The archives of the release, the NuGet package, the Dart package and the
+  JAR have the library as `libmonero_c.so`, which they load by its name or by its path, and the Android library has no version in its name.
+* The `.deb` and the `.rpm` are two packages each: the runtime package, `libmonero-c0.4` for Debian, named after the soname, and `monero-c` for Fedora, has the
+  library and the licenses, and the development package, `libmonero-c-dev` and `monero-c-devel`, has the headers, `libmonero_c.so`, the CMake files
+  and `monero_c.pc`, and needs the runtime package of the same version. The CI installs the `.deb` packages on Debian 12 and Ubuntu 22.04 and 24.04, as it
+  does with the `.rpm` ones on Fedora and AlmaLinux. The file names of the release changed: `libmonero-c0.4_<version>_amd64.deb`, `libmonero-c-dev_<version>_amd64.deb`
+  and the same for `arm64`, `monero-c-<version>-1.x86_64.rpm` and `monero-c-devel-<version>-1.x86_64.rpm`, and the same for `aarch64`.
 * `monero_wallet_open()` takes the permission of the group and the others away from the wallet file and its `.keys` file when they have it and belong to
   the user that opens the wallet, so a wallet that was made with a looser umask, or by another program, is for its owner after the first open. A mode
   0644 becomes 0600, and the owner bits stay as they are. The open doesn't fail if the mode can't be changed, and a wallet that doesn't open is left as it was.

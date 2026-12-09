@@ -1,6 +1,6 @@
-# Called by ci.yml after the Linux builds, which make the .rpm. Installs it on Fedora and on AlmaLinux, which is Red Hat Enterprise Linux 10 for this
-# purpose, as a user of those systems does: dnf brings what it requires, a program finds the library with CMake and with pkg-config and prints the ABI
-# version, rpm -V finds nothing changed, and the removal leaves nothing. The release waits for it and has the package
+# Called by ci.yml after the Linux builds, which make the .rpm packages. Installs them on Fedora and on AlmaLinux, which is Red Hat Enterprise Linux 10
+# for this purpose, as a user of those systems does: dnf brings what they require, a program finds the library with CMake and with pkg-config and
+# prints the ABI version, rpm -V finds nothing changed, and the removal leaves nothing. The release waits for it and has the packages
 name: RPM package
 
 on:
@@ -47,12 +47,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download the .rpm package
+      - name: Download the .rpm packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-native-rpm-${{ matrix.cpu }}
           path: rpm
 
-      - name: Install the package and use it
+      - name: Install the packages and use them
         shell: bash
         run: bash packaging/cmake/check-rpm.sh rpm/monero-c-*.rpm

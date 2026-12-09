@@ -46,8 +46,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
    * `monero-native-android-<version>.aar` and `monero-native-jvm-<version>.jar`, each with its `.pom`,
    * `monero_native-<version>.tar.gz`, the Dart package with the checksums of the archives above, ready for `dart pub publish`,
    * `MoneroC-<version>.xcframework.zip`, whose SHA-256 is the checksum of a Swift `binaryTarget`,
-   * `monero-c_<version>_amd64.deb` and `monero-c_<version>_arm64.deb`,
-   * `monero-c-<version>-1.x86_64.rpm` and `monero-c-<version>-1.aarch64.rpm`, with the `-` where the package has the `~` of a prerelease, because GitHub changes it in a file name,
+   * `libmonero-c<soversion>_<version>_<arch>.deb` and `libmonero-c-dev_<version>_<arch>.deb`, for `amd64` and `arm64`: the runtime package is named after the soname of the library (`libmonero-c0.4` for `libmonero_c.so.0.4`), so its name changes with the ABI,
+   * `monero-c-<version>-1.<arch>.rpm` and `monero-c-devel-<version>-1.<arch>.rpm`, for `x86_64` and `aarch64`. The packages have a `-` where the version has the `~` of a prerelease, because GitHub changes it in a file name,
    * `SHA256SUMS.txt`.
 
    Nothing is public yet. If the run fails, delete the draft and the tag, fix it and tag again.
