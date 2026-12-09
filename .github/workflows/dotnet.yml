@@ -93,9 +93,7 @@ jobs:
           cp artifacts/win-x64/libmonero_c.dll "$package_runtimes/win-x64/native/monero_c.dll"
           cp artifacts/win-x64/libusb-1.0.dll "$package_runtimes/win-x64/native/"
           cp artifacts/osx-x64/libmonero_c.dylib "$package_runtimes/osx-x64/native/"
-          cp artifacts/osx-x64/libusb-1.0.0.dylib "$package_runtimes/osx-x64/native/"
           cp artifacts/osx-arm64/libmonero_c.dylib "$package_runtimes/osx-arm64/native/"
-          cp artifacts/osx-arm64/libusb-1.0.0.dylib "$package_runtimes/osx-arm64/native/"
 
       # on the libraries as they are built: the strip below removes the names that it looks for
       - name: Check the notices cover the components that the libraries link
@@ -130,9 +128,7 @@ jobs:
             win-x64/native/monero_c.dll \
             win-x64/native/libusb-1.0.dll \
             osx-x64/native/libmonero_c.dylib \
-            osx-x64/native/libusb-1.0.0.dylib \
-            osx-arm64/native/libmonero_c.dylib \
-            osx-arm64/native/libusb-1.0.0.dylib; do
+            osx-arm64/native/libmonero_c.dylib; do
             test -s "$runtimes/$asset" || { echo "missing native runtime asset: $runtimes/$asset"; exit 1; }
           done
           for notice in \
@@ -180,9 +176,7 @@ jobs:
             runtimes/win-x64/native/monero_c.dll \
             runtimes/win-x64/native/libusb-1.0.dll \
             runtimes/osx-x64/native/libmonero_c.dylib \
-            runtimes/osx-x64/native/libusb-1.0.0.dylib \
-            runtimes/osx-arm64/native/libmonero_c.dylib \
-            runtimes/osx-arm64/native/libusb-1.0.0.dylib; do
+            runtimes/osx-arm64/native/libmonero_c.dylib; do
             grep -Fxq "$asset" package-files.txt || { echo "package is missing native runtime asset: $asset"; exit 1; }
           done
           grep -Fxq 'LICENSE' package-files.txt || { echo "package is missing LICENSE"; exit 1; }

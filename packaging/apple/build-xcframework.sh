@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the XCFramework of the macOS libraries and zips it. The libraries of the two architectures become one universal file each, and
-# the XCFramework has libmonero_c.dylib with the headers and a module map, so Swift can import MoneroC. libusb goes next to the library in
-# the folder of the XCFramework, because libmonero_c finds it at @loader_path. Run it on macOS, which has lipo, codesign and xcodebuild.
+# the XCFramework has libmonero_c.dylib with the headers and a module map, so Swift can import MoneroC. The library links no libusb, so it is
+# the only file. Run it on macOS, which has lipo, codesign and xcodebuild.
 #
 # usage: build-xcframework.sh <version> <output folder> <x86_64 build folder> <arm64 build folder>
-# The build folders are the ones that CI uploads for macOS: libmonero_c.dylib and libusb-1.0.0.dylib.
+# The build folders are the ones that CI uploads for macOS: libmonero_c.dylib.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then
@@ -25,14 +25,13 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/universal" "$work/include"
 
-for library in libmonero_c.dylib libusb-1.0.0.dylib; do
-  for folder in "$x86_64" "$arm64"; do
-    [ -s "$folder/$library" ] || { echo "no $library in $folder" >&2; exit 1; }
-  done
-  lipo -create "$x86_64/$library" "$arm64/$library" -output "$work/universal/$library"
-  # the signature of each slice stays valid, and the file is signed as a whole again
-  codesign --force --sign - "$work/universal/$library"
+library=libmonero_c.dylib
+for folder in "$x86_64" "$arm64"; do
+  [ -s "$folder/$library" ] || { echo "no $library in $folder" >&2; exit 1; }
 done
+lipo -create "$x86_64/$library" "$arm64/$library" -output "$work/universal/$library"
+# the signature of each slice stays valid, and the file is signed as a whole again
+codesign --force --sign - "$work/universal/$library"
 
 # the headers, in the layout that monero_c.h includes them in
 while read -r header; do
@@ -47,12 +46,11 @@ module MoneroC {
 MODULEMAP
 
 xcodebuild -create-xcframework -library "$work/universal/libmonero_c.dylib" -headers "$work/include" -output "$work/$name.xcframework"
-slice=$(ls -d "$work/$name.xcframework"/macos-*)
-cp "$work/universal/libusb-1.0.0.dylib" "$slice/"
 
-# the licenses, with the source archive of libusb
+# the licenses, without the source archive of libusb, which the library does not link
 cp "$root/LICENSE" "$common/THIRD-PARTY-NOTICES.md" "$work/$name.xcframework/"
 cp -R "$common/licenses" "$work/$name.xcframework/licenses"
+rm -rf "$work/$name.xcframework/licenses/source"
 
 mkdir -p "$out"
 out=$(cd "$out" && pwd)

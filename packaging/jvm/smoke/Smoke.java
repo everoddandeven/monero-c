@@ -16,7 +16,7 @@ import java.util.zip.ZipFile;
 
 /**
  * Loads monero_c from the JAR of the library and checks its ABI version. It is also the way to load the library: the files of the folder
- * of the platform go to one directory, because libmonero_c finds libusb next to itself.
+ * of the platform go to one directory, because libmonero_c finds libusb next to itself on Linux.
  *
  * Run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED Smoke.java <jar> <major.minor.patch>
  * The foreign function API is final from Java 22, and then --enable-preview and --source are not needed.

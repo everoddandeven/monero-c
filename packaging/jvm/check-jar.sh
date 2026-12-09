@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks the contents of the JAR: the libraries and libusb of each platform, that each one is built for its platform, and the licenses.
+# Checks the contents of the JAR: the libraries of each platform (and libusb on Linux and Windows), that each one is built for its platform,
+# and the licenses.
 #
 # usage: check-jar.sh <jar> <platform>...
 set -u
@@ -28,8 +29,8 @@ for platform in "$@"; do
   case $platform in
     linux-x86-64) files="libmonero_c.so libusb-1.0.so.0"; type='ELF.*x86-64' ;;
     linux-aarch64) files="libmonero_c.so libusb-1.0.so.0"; type='ELF.*ARM aarch64' ;;
-    darwin-x86-64) files="libmonero_c.dylib libusb-1.0.0.dylib"; type='Mach-O.*x86_64' ;;
-    darwin-aarch64) files="libmonero_c.dylib libusb-1.0.0.dylib"; type='Mach-O.*arm64' ;;
+    darwin-x86-64) files="libmonero_c.dylib"; type='Mach-O.*x86_64' ;;
+    darwin-aarch64) files="libmonero_c.dylib"; type='Mach-O.*arm64' ;;
     win32-x86-64) files="monero_c.dll libusb-1.0.dll"; type='PE32\+ executable.*DLL.*x86-64' ;;
     *) fail "unknown platform $platform"; continue ;;
   esac
@@ -54,7 +55,7 @@ done
 for notice in LICENSE THIRD-PARTY-NOTICES.md; do
   [ -s "$work/META-INF/monero-native/$notice" ] || fail "no $notice"
 done
-# every platform here links libusb as a shared library, so the source of it goes with the license texts
+# Linux and Windows carry libusb as a shared library, so the source of it goes with the license texts. The JAR has all the platforms
 for license in $(find "$common/licenses" -type f -printf '%P\n'); do
   [ -s "$work/META-INF/monero-native/licenses/$license" ] || fail "no licenses/$license"
 done

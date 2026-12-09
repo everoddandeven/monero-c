@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks the zip of the XCFramework: that the library and libusb are universal, that libmonero_c links libusb next to itself, the headers, the
-# module map and the licenses. Then it builds a C program and a Swift program against it, and they have to print the ABI version.
+# Checks the zip of the XCFramework: that the library is universal and loads nothing but the system, the headers, the module map and the
+# licenses. Then it builds a C program and a Swift program against it, and they have to print the ABI version.
 # Run it on macOS.
 #
 # usage: check-xcframework.sh <zip> <ABI version, such as 0.2.0>
@@ -27,12 +27,13 @@ plutil -lint "$framework/Info.plist" > /dev/null || fail "Info.plist is not vali
 slice=$(ls -d "$framework"/macos-* 2> /dev/null | head -1)
 [ -n "$slice" ] || { echo "FAIL  no macOS slice"; exit 1; }
 
-for library in libmonero_c.dylib libusb-1.0.0.dylib; do
-  archs=$(lipo -archs "$slice/$library" 2> /dev/null)
-  case " $archs " in *" x86_64 "*) ;; *) fail "$library has no x86_64 slice ($archs)" ;; esac
-  case " $archs " in *" arm64 "*) ;; *) fail "$library has no arm64 slice ($archs)" ;; esac
-done
-otool -L "$slice/libmonero_c.dylib" | grep -q '@loader_path/libusb-1.0.0.dylib' || fail "libmonero_c does not link libusb at @loader_path"
+archs=$(lipo -archs "$slice/libmonero_c.dylib" 2> /dev/null)
+case " $archs " in *" x86_64 "*) ;; *) fail "libmonero_c.dylib has no x86_64 slice ($archs)" ;; esac
+case " $archs " in *" arm64 "*) ;; *) fail "libmonero_c.dylib has no arm64 slice ($archs)" ;; esac
+# the library is the only file of the slice that is not a header, and it loads nothing from its own folder
+[ -z "$(find "$slice" -maxdepth 1 -type f ! -name libmonero_c.dylib)" ] || fail "the slice has files besides libmonero_c.dylib"
+unexpected=$(otool -L "$slice/libmonero_c.dylib" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero_c\.dylib$)' || true)
+[ -z "$unexpected" ] || fail "libmonero_c loads more than the system: $unexpected"
 
 while read -r header; do
   [ -s "$slice/Headers/$header" ] || fail "no header $header"
@@ -42,9 +43,10 @@ grep -q 'module MoneroC' "$slice/Headers/module.modulemap" || fail "no module ma
 for file in LICENSE THIRD-PARTY-NOTICES.md; do
   [ -s "$framework/$file" ] || fail "no $file"
 done
-for license in $(cd "$common/licenses" && find . -type f | sed 's#^\./##'); do
+for license in $(cd "$common/licenses" && find . -type f ! -path './source/*' | sed 's#^\./##'); do
   [ -s "$framework/licenses/$license" ] || fail "no licenses/$license"
 done
+[ ! -e "$framework/licenses/source" ] || fail "the source archive of libusb is in the XCFramework, and the library links no libusb"
 
 # the programs link the library of the XCFramework and run on the architecture of this system
 cc -I "$slice/Headers" "$here/smoke/smoke.c" -L "$slice" -lmonero_c -Wl,-rpath,"$slice" -o "$work/smoke-c" || fail "the C program does not build"

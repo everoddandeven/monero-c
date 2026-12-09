@@ -39,6 +39,10 @@ case "$platform" in
     ;;
 esac
 cp -R "$licenses" "$stage/$name/licenses"
+# the source archive of libusb goes with the libusb that an archive has, and the libraries of macOS and Android link none
+case "$platform" in
+  mac-x86_64|mac-arm64|android-arm64|android-x86_64) rm -rf "$stage/$name/licenses/source" ;;
+esac
 # the public headers, in the layout that monero_c.h includes them in
 # tr drops the CR that a checkout on Windows can put at the end of the lines
 tr -d '\r' < "$root/packaging/common/headers.txt" | while read -r header; do

@@ -14,7 +14,7 @@ import java.util.zip.ZipFile;
  * Loads monero_c from the JAR of the library with JNA and checks its ABI version. JNA finds the files of a platform in a folder of the JAR that is
  * named by its resource prefix, which is also the name of the folder in the JAR, and nothing else checks that the two are the same. The files of
  * the folder go to one directory, which is jna.library.path, because JNA extracts only the library that it loads, and libmonero_c finds libusb next
- * to itself.
+ * to itself on Linux.
  *
  * Run: java -cp jna.jar --source 21 JnaSmoke.java <jar> <major.minor.patch>
  */

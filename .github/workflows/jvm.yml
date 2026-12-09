@@ -103,7 +103,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # the library and libusb are extracted from the JAR, as a program does, and the library has to be the ABI version of the header
+      # the library and the files next to it are extracted from the JAR, as a program does, and the library has to be the ABI version of the header
       - name: Load the library from the JAR
         id: load
         run: |

@@ -30,6 +30,10 @@
 
 ### Changed
 
+* The macOS library links no libusb. It used none of it, since monero-project is built without Trezor there, but it loaded `libusb-1.0.0.dylib` from its
+  own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked, and the
+  XCFramework needed it next to the library. The macOS archives, the XCFramework, the JAR and the NuGet package have `libmonero_c.dylib` only, and the
+  macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
 * `monero_wallet_open()` takes the permission of the group and the others away from the wallet file and its `.keys` file when they have it and belong to
   the user that opens the wallet, so a wallet that was made with a looser umask, or by another program, is for its owner after the first open. A mode
   0644 becomes 0600, and the owner bits stay as they are. The open doesn't fail if the mode can't be changed, and a wallet that doesn't open is left as it was.
