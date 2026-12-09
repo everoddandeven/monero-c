@@ -301,6 +301,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # the same install rules for an .rpm, which rpm.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
+      # of 64 bits in lib64, and not in lib/<multiarch> as Debian does. The dependencies of the package are the ones of the library, which
+      # rpmbuild reads from it. Nothing after this step reads the install paths of the build
+      - name: Make the .rpm package
+        timeout-minutes: 20
+        run: |
+          for attempt in 1 2 3; do
+            timeout 900 apt-get install -y --no-install-recommends rpm && break
+            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+            echo "apt failed, a new try in 20 seconds"; sleep 20
+          done
+          cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib64 build
+          (cd build && cpack -G RPM)
+          package=$(ls build/monero-c-*.rpm)
+          rpm -qpi "$package"
+          rpm -qpl "$package"
+          mkdir -p rpm
+          cp "$package" rpm/
+
+      - name: Upload the .rpm package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monero-native-rpm-${{ matrix.cpu }}
+          path: rpm/
+          if-no-files-found: error
+          retention-days: 1
+
       # the tests of these variants run in other workflows, in the same image and at the same paths as here, which the notes of gcov and the
       # RUNPATH of the tests need. Only what they run is staged
       - name: Build the monero-c library (with coverage)

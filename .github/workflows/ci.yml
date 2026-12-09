@@ -114,6 +114,11 @@ jobs:
     needs: [build-linux, build-macos]
     uses: ./.github/workflows/apple.yml
 
+  package-rpm:
+    name: package
+    needs: build-linux
+    uses: ./.github/workflows/rpm.yml
+
   # The tests that need no daemon: the C unit tests of each platform, the ones of Linux again with the sanitizers, and the managed tests of the NuGet
   # package. No test runs on a tag, which has no builds with the sanitizers and with coverage
   test-linux:
