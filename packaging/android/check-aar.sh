@@ -46,7 +46,7 @@ for abi in "$@"; do
   prefab=$aar/prefab/modules/monero_c/libs/android.$abi/libmonero_c.so
   [ -s "$jni" ] || { fail "no $jni"; continue; }
   cmp -s "$jni" "$prefab" || fail "the library of $abi in the Prefab package is not the one in jni/"
-  jq -e --arg abi "$abi" '.abi == $abi and .api == 28 and .stl == "c++_static" and .static == false' \
+  jq -e --arg abi "$abi" '.abi == $abi and .api == 28 and .stl == "none" and .static == false' \
     "$aar/prefab/modules/monero_c/libs/android.$abi/abi.json" > /dev/null || fail "abi.json of $abi is not valid"
   readelf -h "$jni" | grep -q "Machine: *${machines[$abi]}" || fail "the library in jni/$abi is not for $abi"
   [ "$(readelf -d "$jni" | awk '/SONAME/ {print $NF}')" = "[libmonero_c.so]" ] || fail "the soname of $abi is not libmonero_c.so"

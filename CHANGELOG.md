@@ -23,6 +23,10 @@
 * The documentation of the packages said that the Linux libraries need libstdc++ 3.4.29 (GCC 11). Since 0.4.0-alpha.1, which builds with
   `_GLIBCXX_ASSERTIONS`, they need 3.4.30 (GCC 12), so Red Hat Enterprise Linux 9 and the systems built from it, with GCC 11, can't load them. The `.deb`
   said `libstdc++6 (>= 12)` already.
+* The Prefab package of the Android archive could not be used: Gradle stopped the native build of every app that linked it, with "Library is a shared library
+  with a statically linked STL and cannot be used with any library using the STL", so `find_package(monero_c)` failed. Its metadata says `"stl": "none"`
+  now, as the documentation of Prefab asks for a library whose C++ library is not part of its interface. The archive was not checked in an app before, and
+  the one of 0.4.0-alpha.1 has the old metadata. An app that only loads the libraries with `System.loadLibrary("monero_c")` is not affected.
 
 ### Changed
 

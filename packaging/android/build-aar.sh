@@ -46,7 +46,10 @@ for entry in "$@"; do
   mkdir -p "$aar/jni/$abi" "$module/libs/android.$abi"
   cp "$library" "$aar/jni/$abi/libmonero_c.so"
   cp "$library" "$module/libs/android.$abi/libmonero_c.so"
-  printf '{"abi":"%s","api":%s,"ndk":%s,"stl":"c++_static","static":false}\n' "$abi" "$api" "$ndk" > "$module/libs/android.$abi/abi.json"
+  # The library has the C++ library of the NDK inside (c++_static), but its interface is C only, it exports nothing else (tests/c/abi), and what
+  # it returns is released by it (monero_utils_free). Prefab refuses a shared library with a static STL for every app that has an STL, which is every
+  # app by default, unless the metadata says "none": its documentation names this case, an STL that is not exposed in the ABI.
+  printf '{"abi":"%s","api":%s,"ndk":%s,"stl":"none","static":false}\n' "$abi" "$api" "$ndk" > "$module/libs/android.$abi/abi.json"
 done
 
 # the headers, in the layout that monero_c.h includes them in
