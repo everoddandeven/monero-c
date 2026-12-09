@@ -1,6 +1,6 @@
 # Monero.Native
 
-The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library for each supported platform, with a shared libusb on Linux and Windows, and no managed assembly. Load it with `DllImport("monero_c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`.
+The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library for each supported platform, with a shared libusb on Linux and Windows, and no managed assembly. Load it with `DllImport("monero_c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`. On iOS the library is static and the app links it.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -13,8 +13,25 @@ This is an alpha version. The C API can still change between versions.
 | `win-x64` | GitHub `windows-latest` | Windows 8 or newer, the DLL imports the `api-ms-win-core-synch-l1-2-0` API set |
 | `osx-x64` | macOS 15 | macOS 11.0 or newer |
 | `osx-arm64` | macOS 15 | macOS 11.0 or newer |
+| `android-arm64`, `android-x64` | Not run: the library is built and its exports are checked | Android 9 (API 28) or newer. No libusb |
+| `ios-arm64`, `iossimulator-arm64`, `iossimulator-x64` | Not run: the library is built, and a program is linked with it | iOS 13.0 or newer. A static library, see below |
 
-Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems, Windows ARM64, Android and iOS.
+Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64.
+
+### Android
+
+The libraries are `runtimes/android-arm64/native/libmonero_c.so` and `runtimes/android-x64/native/libmonero_c.so`, the ones of the Android archive. .NET for Android puts the library of the runtime identifier of the app in its `lib/<abi>/` folder, and `DllImport("monero_c")` finds it as on Linux. The library has no libusb and no Trezor support.
+
+### iOS
+
+An app of iOS can't load a library from a file, so the libraries of iOS are static archives, `runtimes/<rid>/native/libmonero_c.a`, which have monero-cpp, monero-project and their dependencies inside. The package has a `build/Monero.Native.targets` that gives the archive of the runtime identifier of the build to .NET for iOS as a `NativeReference`, with `-lc++ -liconv`. Because the functions are in the app, `DllImport("monero_c")` has to be resolved to the program itself:
+
+```csharp
+NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, (name, assembly, path) =>
+    name == "monero_c" ? NativeLibrary.GetMainProgramHandle() : IntPtr.Zero);
+```
+
+An app that links its own OpenSSL, Boost or libsodium gets duplicate symbols, because the archive has its own. There is no CA file in the system of iOS, so a connection to an `https` daemon with `sslVerify` on needs the path of one in `SSL_CERT_FILE`. The `.targets` file and this resolver were not tried in an app: the build of the package only checks that the archives are in it.
 
 ## Notes for callers
 
@@ -40,6 +57,6 @@ Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 
 
 ## Licenses
 
-monero-c is MIT licensed. The package includes the licenses of the native code it contains in `licenses/`, listed in `THIRD-PARTY-NOTICES.md`. On Linux and Windows, libusb is LGPL-2.1 and ships as a separate shared library next to `monero_c`, with its source archive in `licenses/source/`. The macOS libraries link no libusb.
+monero-c is MIT licensed. The package includes the licenses of the native code it contains in `licenses/`, listed in `THIRD-PARTY-NOTICES.md`. On Linux and Windows, libusb is LGPL-2.1 and ships as a separate shared library next to `monero_c`, with its source archive in `licenses/source/`. The libraries of macOS, Android and iOS link no libusb.
 
 See the [.NET build guide](https://github.com/libmonero/monero-c/blob/main/docs/dotnet.md) to build the package.

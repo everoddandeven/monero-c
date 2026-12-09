@@ -22,7 +22,7 @@ Unit tests need no daemon. The integration test loads the package and calls `mon
 
 ## Package contents
 
-CI packages `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`, and runs the managed tests on that package on Ubuntu 22.04, Ubuntu 24.04 and Debian 12 (x64 and arm64), Windows x64 and both macOS architectures. The [package README](../packaging/dotnet-core/README.md) lists the minimum version of each platform. Dependencies are linked statically except libusb on Linux, which is bundled as a shared library with its LGPL license and source archive. The Windows and macOS builds disable Trezor support, so `monero_c.dll` and `libmonero_c.dylib` do not import libusb, and the macOS package has no libusb at all. libusb is built with `--disable-udev`, so it does not need `libudev`.
+CI packages `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64`, `osx-arm64`, `android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64` and `iossimulator-x64`, and runs the managed tests on the package of the first five on Ubuntu 22.04, Ubuntu 24.04 and Debian 12 (x64 and arm64), Windows x64 and both macOS architectures. The [package README](../packaging/dotnet-core/README.md) lists the minimum version of each platform. Dependencies are linked statically except libusb on Linux, which is bundled as a shared library with its LGPL license and source archive. The Windows and macOS builds disable Trezor support, so `monero_c.dll` and `libmonero_c.dylib` do not import libusb, and the macOS package has no libusb at all. libusb is built with `--disable-udev`, so it does not need `libudev`.
 
 For native CMake support in Rider, open the repository's [`CMakeLists.txt`](../CMakeLists.txt).
 

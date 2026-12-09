@@ -36,6 +36,9 @@
   macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
 * The XCFramework has slices for iOS: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64), next to the macOS library. They have
   monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
+* The NuGet package has the libraries of Android and iOS: `android-arm64` and `android-x64` (the `.so` of the Android archive), and `ios-arm64`, `iossimulator-arm64`
+  and `iossimulator-x64`, static archives that the package gives to .NET for iOS with a `NativeReference` (`build/Monero.Native.targets`). None of them has run in
+  an app yet, and the iOS ones need `DllImport("monero_c")` to be resolved to the program itself: see the README of the package.
 * The release has the `.rpm` packages for Fedora and AlmaLinux 10, next to the `.deb` ones. A prerelease has a `-` in the file name where the package has
   a `~`, because GitHub changes that character. They need libstdc++ 3.4.30, so they don't install on Red Hat Enterprise Linux 9.
 * The library of Linux has a version in its soname: `libmonero_c.so.0.4` for the ABI 0.4, which is the major version once there is one and `0.<minor>`
