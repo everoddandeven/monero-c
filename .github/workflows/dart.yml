@@ -1,5 +1,6 @@
 # Called by ci.yml after the builds. Makes the Dart package as the release does, from the archives of this run, and checks it: the version, the
-# analysis, the dry run of the publication, and a test on each system that downloads the library from a local server, checks its SHA-256 and loads it
+# analysis, the dry run of the publication, and a test on each system that downloads the library from a local server, checks its SHA-256 and loads it.
+# A Flutter app for macOS then bundles the library and runs on it, because Flutter turns the dylib into a framework, which Dart does not
 name: Dart package
 
 on:
@@ -153,3 +154,79 @@ jobs:
           cd test/refused
           dart pub get
           if dart test; then echo "the hook accepted an archive with a wrong checksum"; exit 1; fi
+
+  # Flutter makes a framework of each dylib of a code asset and changes its install name, so a library that loads another one from its own folder
+  # (as libmonero_c did with libusb) fails in an app and not in a Dart test. The app is made here: flutter create, then the package, the folder of
+  # the library and one test that runs in the app and calls the library
+  flutter-macos:
+    name: flutter test (mac-arm64)
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-mac-arm64
+          path: build
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+
+      - name: Make the app
+        run: |
+          echo "MONERO_C_ABI_VERSION=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)" >> "$GITHUB_ENV"
+          mkdir -p test
+          cd test
+          flutter create --platforms=macos --project-name monero_flutter_smoke app
+          cd app
+          rm -rf test
+          flutter pub add monero_native --path "$GITHUB_WORKSPACE/packaging/dart"
+          flutter pub add dev:integration_test --sdk flutter
+          printf 'hooks:\n  user_defines:\n    monero_native:\n      library_dir: %s\n' "$GITHUB_WORKSPACE/build" >> pubspec.yaml
+          mkdir integration_test
+          cat > integration_test/monero_native_test.dart <<'DART'
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:integration_test/integration_test.dart';
+          import 'package:monero_native/monero_native.dart';
+
+          void main() {
+            IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+            testWidgets('the library of the bundle has the ABI version of the header', (tester) async {
+              final version = abiVersion();
+              expect('${version.major}.${version.minor}.${version.patch}', const String.fromEnvironment('MONERO_C_ABI_VERSION'));
+            });
+          }
+          DART
+
+      - name: Run the app on macOS
+        working-directory: test/app
+        run: flutter test integration_test -d macos --dart-define="MONERO_C_ABI_VERSION=$MONERO_C_ABI_VERSION"
+
+      # the test passing says that the library loads. This says where it is and what it loads
+      - name: Check the library in the bundle
+        working-directory: test/app
+        run: |
+          app=$(find build/macos/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
+          test -n "$app" || { echo "no app was built"; exit 1; }
+          found=0
+          while IFS= read -r file; do
+            file -b "$file" | grep -q 'Mach-O' || continue
+            found=1
+            echo "$file"
+            otool -L "$file"
+            if otool -L "$file" | grep -q '@loader_path'; then
+              echo "the library loads another one from its own folder, which Flutter does not bundle there"
+              exit 1
+            fi
+          done < <(find "$app/Contents/Frameworks" -iname '*monero*' -type f)
+          test "$found" = 1 || { echo "no library of monero-c in the bundle"; find "$app/Contents/Frameworks" -maxdepth 2; exit 1; }
