@@ -46,6 +46,20 @@ find_package(monero_c REQUIRED CONFIG)
 target_link_libraries(app monero_c::monero_c)
 ```
 
+The archive has the 64-bit ABIs only, and Prefab stops the native build of an app for an ABI that the package does not have ("No compatible library found"), so limit the ABIs of the app:
+
+```kotlin
+android {
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+}
+```
+
+The metadata of the package says that it uses no STL (`"stl": "none"`), because its interface is C only and the C++ library of the NDK stays inside it. An app can build with any STL, and has nothing to set for the package.
+
+The Android Gradle plugin leaves the libraries in the APK, and does not extract them to a folder of the app, for an app with a `minSdk` of 23 or more. `System.loadLibrary("monero_c")` finds them there.
+
 ## Notes for callers
 
 * The library has no Trezor support, so it links no libusb. An app reaches a USB device through the API of Android.
@@ -54,6 +68,14 @@ target_link_libraries(app monero_c::monero_c)
 * Call `monero_utils_get_abi_version()` after loading the library and compare the major and minor versions with the ones your code was written for. While the major version is 0, a different minor version can break callers.
 * Don't use one handle from two threads at once, and keep one native listener per wallet. See [Thread Safety](../../docs/thread-safety.md) and the headers.
 * Callbacks run on threads of monero-c, which are not attached to the JVM. A JNI bridge attaches the thread of a callback with `AttachCurrentThread()`, and an exception that leaves a callback ends the process.
+
+## Checked in an app
+
+[`smoke/`](smoke/) is a small app that takes the archive as a dependency by its Maven coordinates, builds C code against the Prefab package, loads the library, reads its ABI version, makes a wallet of keys and checks `SSL_CERT_DIR`. CI builds it against the archive of the same run and runs its test on emulators of Android 9 (API 28, the oldest that the archive supports) and of Android 15 with pages of 16 KB, both x86-64. The `arm64-v8a` library is not run in CI, because the runners have no ARM emulator. [`check-app.sh`](check-app.sh) does it by hand, with the Android SDK, and takes the tasks of Gradle as arguments (`connectedDebugAndroidTest` runs the test on the device that is connected):
+
+```sh
+packaging/android/check-app.sh packaging/android/packages/monero-native-android-<version>.aar connectedDebugAndroidTest
+```
 
 ## Build
 
