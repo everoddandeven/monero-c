@@ -243,8 +243,8 @@ if (MONERO_C_STATIC_DEPENDENCIES)
 endif()
 
 # Android builds monero-project without Trezor, the only user of libusb, hidapi and protobuf, and an app reaches USB devices
-# through the API of Android
-if (NOT ANDROID)
+# through the API of Android. iOS is the same: it has no HID API, and the build is without Trezor and Ledger
+if (NOT ANDROID AND NOT IOS)
   # macOS builds it without Trezor too, and the library uses no function of libusb there. Linking it anyway made the library
   # load libusb at run time from its own folder, which Flutter (it turns each dylib into a framework) and an XCFramework cannot give
   if (NOT APPLE)
@@ -388,6 +388,25 @@ set(MONERO_C_LINK_LIBS
 
 target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS})
 target_link_libraries(monero_c-static PRIVATE ${MONERO_C_LINK_LIBS})
+
+# An iOS app links a static library, and the one above has only the objects of monero-c. The archives that it needs, which are the ones
+# of monero-cpp, monero-project and the dependencies, are listed in a file for packaging/ios/merge-archives.sh, which makes one archive of them
+if (IOS)
+  set(MONERO_C_ARCHIVES "$<TARGET_FILE:monero_c-static>")
+  foreach (library IN LISTS MONERO_C_LINK_LIBS)
+    if (TARGET ${library})
+      get_target_property(monero_c_library_type ${library} TYPE)
+      if (monero_c_library_type STREQUAL "STATIC_LIBRARY")
+        list(APPEND MONERO_C_ARCHIVES "$<TARGET_FILE:${library}>")
+      endif()
+    elseif (library MATCHES "\\.a$")
+      list(APPEND MONERO_C_ARCHIVES "${library}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES MONERO_C_ARCHIVES)
+  string(REPLACE ";" "\n" MONERO_C_ARCHIVES_CONTENT "${MONERO_C_ARCHIVES}")
+  file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/monero_c_archives.txt CONTENT "${MONERO_C_ARCHIVES_CONTENT}\n")
+endif()
 
 if (WIN32)
   target_link_libraries(monero_c PRIVATE ws2_32 iphlpapi)

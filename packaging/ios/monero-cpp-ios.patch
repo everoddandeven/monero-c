@@ -1,0 +1,24 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 943f30f..2d85645 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -61,7 +61,8 @@ message(STATUS EXTERNAL_LIBS_DIR : ${EXTERNAL_LIBS_DIR})
+ # Extra libraries
+ ####################
+ 
+-if (APPLE)
++# iOS has no AppKit, and an app links the frameworks that it needs itself
++if (APPLE AND NOT IOS)
+   if (DEPENDS)
+     list(APPEND EXTRA_LIBRARIES "-framework Foundation -framework IOKit -framework AppKit")
+   else()
+@@ -181,7 +182,8 @@ if(APPLE)
+   endif()
+ endif()
+ 
+-if (NOT ANDROID)
++# iOS has no HID API, as Android, and monero-project is built without Trezor and Ledger there
++if (NOT ANDROID AND NOT IOS)
+   find_package(HIDAPI REQUIRED)
+   message(STATUS "Using HIDAPI include dir at ${HIDAPI_INCLUDE_DIR}")
+   add_definitions(-DHAVE_HIDAPI)

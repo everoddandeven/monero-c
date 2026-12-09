@@ -34,6 +34,8 @@
   own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked, and the
   XCFramework needed it next to the library. The macOS archives, the XCFramework, the JAR and the NuGet package have `libmonero_c.dylib` only, and the
   macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
+* The XCFramework has slices for iOS: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64), next to the macOS library. They have
+  monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
 * The release has the `.rpm` packages for Fedora and AlmaLinux 10, `monero-c-<version>-1.x86_64.rpm` and `monero-c-<version>-1.aarch64.rpm`, next to the
   `.deb` ones. A prerelease has a `-` in the file name where the package has a `~`, because GitHub changes that character. They need libstdc++ 3.4.30,
   so they don't install on Red Hat Enterprise Linux 9.

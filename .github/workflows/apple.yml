@@ -1,5 +1,6 @@
-# Called by ci.yml after the macOS builds. Makes the universal XCFramework of the two builds, zips it, and checks it on a Mac: a C program and a
-# Swift program build against it and print the ABI version. The release workflow adds the zip to the draft release
+# Called by ci.yml after the macOS and iOS builds. Makes the XCFramework of them, zips it, and checks it on a Mac: a C program and a Swift program
+# build against the macOS library and print the ABI version, and a Swift program is linked against each iOS library. The release workflow adds the
+# zip to the draft release
 name: Apple XCFramework
 
 on:
@@ -32,6 +33,24 @@ jobs:
           name: monero-c-mac-arm64
           path: artifacts/mac-arm64
 
+      - name: Download the iOS arm64 build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-ios-arm64
+          path: artifacts/ios-arm64
+
+      - name: Download the iOS simulator arm64 build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-ios-simulator-arm64
+          path: artifacts/ios-simulator-arm64
+
+      - name: Download the iOS simulator x86_64 build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-ios-simulator-x86_64
+          path: artifacts/ios-simulator-x86_64
+
       # only the Linux build collects the notices
       - name: Download the Linux build for its notices
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -54,8 +73,12 @@ jobs:
       - name: Stage the license texts
         run: cp -R artifacts/linux/licenses packaging/common/
 
+      # the static libraries of iOS have the components that the dylib of macOS has inside, so their notices have to be in the package
+      - name: Check the notices cover the components that the libraries link
+        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/mac-arm64/libmonero_c.dylib artifacts/ios-arm64/libmonero_c.a artifacts/ios-simulator-arm64/libmonero_c.a artifacts/ios-simulator-x86_64/libmonero_c.a
+
       - name: Make the XCFramework
-        run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/mac-x86_64 artifacts/mac-arm64
+        run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/mac-x86_64 artifacts/mac-arm64 artifacts/ios-arm64 artifacts/ios-simulator-arm64 artifacts/ios-simulator-x86_64
 
       - name: Check the XCFramework
         run: bash packaging/apple/check-xcframework.sh "packaging/apple/packages/MoneroC-$PACKAGE_VERSION.xcframework.zip" "$MONERO_C_ABI_VERSION"
