@@ -202,7 +202,9 @@ echo "::endgroup::"
 echo "::group::unit tests"
 for test in utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp; do
   echo "monero_c_${test}_unit_tests"
-  timeout 1800 qemu-arm-static -cpu cortex-a15 -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"
+  qemu_args=(-cpu cortex-a15)
+  if [ "$test" = utils ]; then qemu_args+=(-d guest_errors -D qemu.log -strace); fi
+  timeout 1800 qemu-arm-static "${qemu_args[@]}" -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"
 done
 echo "::endgroup::"
 
