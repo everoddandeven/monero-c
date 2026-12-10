@@ -66,7 +66,7 @@ jobs:
             cpu: x86_64
             min_flag: -mios-simulator-version-min=13.0
             host: x86_64-apple-darwin
-            monero_arch: x86-64
+            monero_arch: x86_64
             openssl: darwin64-x86_64-cc
             monero_platform: SIMULATOR64
             platform: IOSSIMULATOR
@@ -205,7 +205,9 @@ jobs:
       - name: Build monero-project (static, Release)
         run: |
           cd external/monero-cpp/external/monero-project
-          git apply ../../../../packaging/ios/monero-project-translations.patch
+          # the patch has the translations built for the host, the Boost runtime, -march for the x86_64 simulator, and the miner, which asks macOS for the
+          # power source with headers of IOKit that the SDK of iOS has not: iOS reports no information, as it did for old macOS
+          git apply ../../../../packaging/ios/monero-project-ios.patch
           mkdir -p build/release
           cd build/release
           # STACK_TRACE is off because iOS has no libunwind to find, and the PIE flags that monero-project adds for iOS are for its executables
