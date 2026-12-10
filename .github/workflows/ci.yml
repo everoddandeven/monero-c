@@ -169,7 +169,7 @@ jobs:
           done
 
   test-macos:
-    name: unit tests / ${{ matrix.platform }}
+    name: unit tests / ${{ matrix.platform }} on ${{ matrix.os }}
     needs: build-macos
     if: github.ref_type != 'tag'
     runs-on: ${{ matrix.os }}
@@ -179,8 +179,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # built on macOS 15 and run on the newest macOS too, as the users of the library do
           - platform: mac-arm64
             os: macos-15
+          - platform: mac-arm64
+            os: macos-26
 
     steps:
       # only the actions of the repository: the tests run from the artifact

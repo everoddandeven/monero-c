@@ -328,6 +328,8 @@ jobs:
             os: windows-latest
           - platform: mac-arm64
             os: macos-15
+          - platform: mac-arm64-macos-26
+            os: macos-26
 
     steps:
       - name: Checkout repository

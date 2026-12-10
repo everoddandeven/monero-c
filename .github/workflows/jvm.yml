@@ -121,6 +121,8 @@ jobs:
             os: ubuntu-24.04-arm
           - platform: mac-arm64
             os: macos-15
+          - platform: mac-arm64-macos-26
+            os: macos-26
           - platform: windows
             os: windows-latest
 
