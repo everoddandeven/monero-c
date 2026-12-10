@@ -204,7 +204,10 @@ for test in utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_c
   echo "monero_c_${test}_unit_tests"
   qemu_args=(-cpu cortex-a15)
   if [ "$test" = utils ]; then qemu_args+=(-d guest_errors -D qemu.log -strace); fi
-  timeout 1800 qemu-arm-static "${qemu_args[@]}" -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"
+  if ! timeout 1800 qemu-arm-static "${qemu_args[@]}" -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"; then
+    if [ "$test" = utils ]; then cat qemu.log; fi
+    exit 1
+  fi
 done
 echo "::endgroup::"
 
