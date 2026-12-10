@@ -45,6 +45,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
-        # the option is not quoted on purpose: it is not an argument when it is empty
-        run: bash bin/cleanup_caches.sh $DRY_RUN
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            bash bin/cleanup_caches.sh --dry-run
+          else
+            bash bin/cleanup_caches.sh
+          fi

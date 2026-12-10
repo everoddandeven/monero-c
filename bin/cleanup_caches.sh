@@ -37,7 +37,7 @@ branch_is_gone() {
         encoded=$(printf '%s' "$branch" | sed 's|/|%2F|g')
         if out=$(gh api "repos/$GH_REPO/branches/$encoded" --silent 2>&1); then
             gone[branch:$branch]=0
-        elif printf '%s' "$out" | grep -q 'HTTP 404'; then
+        elif grep -q 'HTTP 404' <<< "$out"; then
             gone[branch:$branch]=1
         else
             echo "could not look for the branch $branch: $out" >&2
