@@ -24,6 +24,7 @@ jobs:
       CPU: ${{ matrix.cpu }}
       MIN_FLAG: ${{ matrix.min_flag }}
       HOST: ${{ matrix.host }}
+      MONERO_ARCH: ${{ matrix.monero_arch }}
       OPENSSL_TARGET: ${{ matrix.openssl }}
       MONERO_IOS_PLATFORM: ${{ matrix.monero_platform }}
       EXPECTED_PLATFORM: ${{ matrix.platform }}
@@ -47,6 +48,7 @@ jobs:
             cpu: arm64
             min_flag: -miphoneos-version-min=13.0
             host: aarch64-apple-darwin
+            monero_arch: arm64
             openssl: darwin64-arm64-cc
             monero_platform: OS
             platform: IOS
@@ -55,6 +57,7 @@ jobs:
             cpu: arm64
             min_flag: -mios-simulator-version-min=13.0
             host: aarch64-apple-darwin
+            monero_arch: arm64
             openssl: darwin64-arm64-cc
             monero_platform: SIMULATOR64
             platform: IOSSIMULATOR
@@ -63,6 +66,7 @@ jobs:
             cpu: x86_64
             min_flag: -mios-simulator-version-min=13.0
             host: x86_64-apple-darwin
+            monero_arch: x86-64
             openssl: darwin64-x86_64-cc
             monero_platform: SIMULATOR64
             platform: IOSSIMULATOR
@@ -205,7 +209,7 @@ jobs:
           cd build/release
           # STACK_TRACE is off because iOS has no libunwind to find, and the PIE flags that monero-project adds for iOS are for its executables
           # shellcheck disable=SC2086
-          cmake -DIOS=ON -DIOS_PLATFORM="$MONERO_IOS_PLATFORM" -DARCH="$CPU" -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DSTATIC=ON -DBUILD_64=ON -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DUSE_READLINE=OFF -DSTACK_TRACE=OFF -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$PREFIX" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          cmake -DIOS=ON -DIOS_PLATFORM="$MONERO_IOS_PLATFORM" -DARCH="$MONERO_ARCH" -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DSTATIC=ON -DBUILD_64=ON -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DUSE_READLINE=OFF -DSTACK_TRACE=OFF -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$PREFIX" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 

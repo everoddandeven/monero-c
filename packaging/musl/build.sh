@@ -19,7 +19,7 @@ JOBS=${JOBS:-1}
 work=$(pwd)
 
 # the system and the packages, from the container. The libraries that this script builds are not in the list
-apk add --no-cache build-base cmake linux-headers git bash wget curl perl file python3 pkgconf ccache autoconf automake libtool gperf bison flex tar bzip2 \
+apk add --no-cache build-base cmake linux-headers git bash wget curl perl file python3 pkgconf ccache autoconf automake libtool gperf bison flex tar bzip2 protobuf-dev \
   libunwind-dev libunwind-static xz-dev xz-static readline-dev readline-static libevent-dev libevent-static nettle-dev eudev-dev
 apk info -v libunwind-static xz-static readline-static libevent-static | sed 's/^/apk library: /'
 
@@ -134,7 +134,7 @@ echo "::group::monero-project"
 echo "::endgroup::"
 
 echo "::group::monero-cpp"
-(cd external/monero-cpp && mkdir -p build && cd build \
+(cd external/monero-cpp && git apply "$work/packaging/musl/monero-cpp-protobuf.patch" && mkdir -p build && cd build \
   && cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON "${cmake_ccache[@]}" .. \
   && cmake --build . --target monero-cpp-static -j"$JOBS")
 echo "::endgroup::"
