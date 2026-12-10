@@ -78,7 +78,7 @@ jobs:
       - name: Check the argument table
         run: python3 tests/c/generator/generate_argument_tests.py --check
 
-  # what the Android library links against, exports and is aligned to is checked by the step "Verify library" of build-android.yml, which has the
+  # what the Android library links against, exports and is aligned to is checked by the step "Check the library" of build-android.yml, which has the
   # NDK. The hardening is checked here, on a runner of the architecture of the library, whose objdump reads it
   library-android:
     name: ${{ matrix.platform }}

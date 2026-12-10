@@ -1,5 +1,5 @@
 # The versions of the brew formulae that the macOS build links into the library, as the runners had them on 2026-12-07 (run 47945121629 of Build,
-# the step "Check the brew versions" of build-macos.yml). check-brew-versions.sh compares them with the ones that the runner installs.
+# the step "Show the versions of the brew formulae" of build-macos.yml). check-brew-versions.sh compares them with the ones that the runner installs.
 #
 # Brew can't be pinned to a version: HOMEBREW_NO_AUTO_UPDATE=1 makes it install what the image of the runner knows, and the image changes
 # every few weeks. So a change is a warning and not a failure. Read it, and when the change is in the library of a

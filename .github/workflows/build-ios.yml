@@ -103,7 +103,7 @@ jobs:
       # the compilers are the ones of Xcode for the SDK, with the architecture and the oldest iOS that the library runs on. They are for the
       # dependencies that autotools and OpenSSL build; the projects of cmake take the SDK and the architecture as options. The arguments that
       # the projects built with cmake share: the dependencies are found in the prefix only, and the headers there are on the path
-      - name: Set up the toolchain
+      - name: Setup the toolchain
         run: |
           sdk_path=$(xcrun --sdk "$SDK" --show-sdk-path)
           clang=$(xcrun --sdk "$SDK" -f clang)
@@ -252,7 +252,7 @@ jobs:
           cat build/monero_c_archives.txt
           bash packaging/ios/merge-archives.sh build/monero_c_archives.txt dist/libmonero-c.a
 
-      - name: Verify the library
+      - name: Check the library
         run: |
           lipo -archs dist/libmonero-c.a | grep -qx "$CPU" || { echo "wrong architecture: $(lipo -archs dist/libmonero-c.a)"; exit 1; }
           # the platform that the objects were built for: a library for the device has to be refused by the simulator, and the other way round

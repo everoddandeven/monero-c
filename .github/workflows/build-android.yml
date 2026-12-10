@@ -237,7 +237,7 @@ jobs:
           cmake --build . -j3
           cd ..
 
-      - name: Verify the library
+      - name: Check the library
         run: |
           file build/libmonero-c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file build/libmonero-c.so)"; exit 1; }
           llvm-readelf -d build/libmonero-c.so | grep NEEDED

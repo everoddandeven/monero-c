@@ -50,7 +50,7 @@ jobs:
           done
           bash packaging/dart/build.sh "$PACKAGE_VERSION" release
 
-      - name: Set up Dart
+      - name: Setup Dart
         uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
 
       - name: Analyze and dry-run the publication
@@ -102,7 +102,7 @@ jobs:
           name: ${{ matrix.artifact }}
           path: build
 
-      - name: Set up Dart
+      - name: Setup Dart
         uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
 
       - name: Read the versions
@@ -175,7 +175,7 @@ jobs:
           name: monero-c-mac-arm64
           path: build
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable

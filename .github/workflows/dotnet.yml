@@ -90,7 +90,7 @@ jobs:
           name: monero-c-ios-simulator-x86_64
           path: artifacts/iossimulator-x64
 
-      - name: Verify Linux runtime dependencies
+      - name: Check the Linux runtime dependencies
         run: |
           ldd_out=$(ldd artifacts/linux-x64/libmonero-c.so)
           echo "$ldd_out"
@@ -106,7 +106,7 @@ jobs:
           fi
           printf '%s\n' "$ldd_out" | grep -q 'libusb-1.0.so.0 =>' || { echo "libusb is not resolved from the downloaded native artifact"; exit 1; }
 
-      - name: Set up .NET
+      - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
@@ -181,7 +181,7 @@ jobs:
           cmake -DNM=aarch64-linux-gnu-nm -DLIBRARY="$package_runtimes/android-arm64/native/libmonero-c.so" -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
           cmake -DLIBRARY="$package_runtimes/android-x64/native/libmonero-c.so" -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
-      - name: Verify all native runtime assets are staged
+      - name: Check that all native runtime assets are staged
         run: |
           runtimes=packaging/dotnet-core/runtimes
           for asset in \
@@ -233,12 +233,12 @@ jobs:
           done
           test -s packaging/common/licenses/source/libusb-1.0.27.tar.bz2 || { echo "missing corresponding libusb source archive"; exit 1; }
 
-      - name: Pack native NuGet package
+      - name: Pack the native NuGet package
         run: |
           mkdir -p packaging/dotnet-core/packages
           dotnet pack packaging/dotnet-core/monero.pkgproj --configuration Release
 
-      - name: Verify all native runtime assets are in the package
+      - name: Check that all native runtime assets are in the package
         run: |
           package="packaging/dotnet-core/packages/Monero.Native.$PACKAGE_VERSION.nupkg"
           unzip -Z1 "$package" > package-files.txt
@@ -282,7 +282,7 @@ jobs:
           unzip -lv "$package" | sort -k1 -n -r | head -n 12
           [ "$size" -lt $((250 * 1048576)) ] || { echo "::warning::the package is larger than the 250 MB that nuget.org accepts"; }
 
-      - name: Upload native NuGet package
+      - name: Upload the native NuGet package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-native-nuget

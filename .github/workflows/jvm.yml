@@ -90,7 +90,7 @@ jobs:
           bash packaging/jvm/check-jar.sh "packaging/jvm/packages/monero-native-jvm-$PACKAGE_VERSION.jar" \
             linux-x86-64 linux-aarch64 darwin-aarch64 win32-x86-64
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -155,7 +155,7 @@ jobs:
           name: monero-native-jvm
           path: jar
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

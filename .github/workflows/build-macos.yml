@@ -71,7 +71,7 @@ jobs:
 
       # brew can't be pinned, since it installs what the image of the runner knows. The versions that
       # the build had are in packaging/common/brew-versions.txt, and a change is a warning of the run and a table in its summary
-      - name: Check the brew versions
+      - name: Show the versions of the brew formulae
         run: packaging/common/check-brew-versions.sh
 
       - name: Restore ccache
