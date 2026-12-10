@@ -6,7 +6,7 @@ The install rules of monero-c, for C and C++ programs that use the shared librar
 
 | Path | What |
 | --- | --- |
-| `lib/libmonero_c.so.<version>`, with the symlinks `libmonero_c.so.<soversion>` and `libmonero_c.so` (`lib/libmonero_c.dylib` on macOS; `bin/libmonero_c.dll` and its import library `lib/libmonero_c.dll.a` on Windows) | The shared library |
+| `lib/libmonero-c.so.<version>`, with the symlinks `libmonero-c.so.<soversion>` and `libmonero-c.so` (`lib/libmonero-c.dylib` on macOS; `bin/libmonero-c.dll` and its import library `lib/libmonero-c.dll.a` on Windows) | The shared library |
 | `include/monero_c/` | The public headers, listed in [`headers.txt`](../common/headers.txt) |
 | `lib/cmake/monero_c/` | `find_package(monero_c)` |
 | `lib/pkgconfig/monero_c.pc` | `pkg-config monero_c` |
@@ -20,9 +20,9 @@ The rules have two components, which the packages below follow: `runtime` has th
 
 ## The soname
 
-The library of Linux has the soname `libmonero_c.so.<soversion>`, from the ABI version of `monero_utils_get_abi_version()`, in the way that `find_package()` matches it: the major version once there is one, and `0.<minor>` while the major version is 0, when a different minor version can break a program. The ABI 0.4.0 gives `libmonero_c.so.0.4`, the real file is `libmonero_c.so.0.4.0`, and `libmonero_c.so` is a symlink, which a program finds at build time. A program that links the library asks for the soname, so it loads only the library that it was built with.
+The library of Linux has the soname `libmonero-c.so.<soversion>`, from the ABI version of `monero_utils_get_abi_version()`, in the way that `find_package()` matches it: the major version once there is one, and `0.<minor>` while the major version is 0, when a different minor version can break a program. The ABI 0.4.0 gives `libmonero-c.so.0.4`, the real file is `libmonero-c.so.0.4.0`, and `libmonero-c.so` is a symlink, which a program finds at build time. A program that links the library asks for the soname, so it loads only the library that it was built with.
 
-Android, macOS and Windows have no versioned name. `-DMONERO_C_VERSIONED_SONAME=OFF` leaves it out on Linux too, which a build needs when its files are copied and run by the name `libmonero_c.so`: the executables that it links ask for the soname, which a copy of the file does not have. The CI does it for the builds that it stages for its tests, and it links the library again with the soname for the packages. The archives of the release, the NuGet package, the Dart package and the JAR have the library without it, and load it by its name or by its path.
+Android, macOS and Windows have no versioned name. `-DMONERO_C_VERSIONED_SONAME=OFF` leaves it out on Linux too, which a build needs when its files are copied and run by the name `libmonero-c.so`: the executables that it links ask for the soname, which a copy of the file does not have. The CI does it for the builds that it stages for its tests, and it links the library again with the soname for the packages. The archives of the release, the NuGet package, the Dart package and the JAR have the library without it, and load it by its name or by its path.
 
 ## Use
 
@@ -62,7 +62,7 @@ cmake --build build
 (cd build && cpack -G RPM)   # monero-c-<version>-1.<arch>.rpm and monero-c-devel-<version>-1.<arch>.rpm
 ```
 
-Each kind has two packages. The runtime package has the library and the licenses, and the development package has the headers, `libmonero_c.so`, the CMake files and `monero_c.pc`, and needs the runtime package of the same version. Debian names the runtime package after the soname, as its policy says (`libmonero-c0.4`), so that the packages of two sonames can be installed together. Fedora names it `monero-c` and the other `monero-c-devel`. Use a build that has the soname, which is the default: a library without it has no `libmonero_c.so` for the development package to point at.
+Each kind has two packages. The runtime package has the library and the licenses, and the development package has the headers, `libmonero-c.so`, the CMake files and `monero_c.pc`, and needs the runtime package of the same version. Debian names the runtime package after the soname, as its policy says (`libmonero-c0.4`), so that the packages of two sonames can be installed together. Fedora names it `monero-c` and the other `monero-c-devel`. Use a build that has the soname, which is the default: a library without it has no `libmonero-c.so` for the development package to point at.
 
 A version with a prerelease, such as `0.2.0-alpha.1`, is `0.2.0~alpha.1` in the package, which sorts it before `0.2.0`. A build with `MONERO_C_STATIC_DEPENDENCIES` links libusb as a shared library and the rest statically, so the `.deb` says that it depends on `libc6`, `libstdc++6`, `libgcc-s1` and `libusb-1.0-0`; another build gets the dependencies from the libraries that it links. Pass `-DMONERO_C_LICENSES_DIR=<folder>` with the license texts of the statically linked dependencies, as the CI does, to put them in the package.
 

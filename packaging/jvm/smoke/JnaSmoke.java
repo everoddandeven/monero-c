@@ -13,7 +13,7 @@ import java.util.zip.ZipFile;
 /**
  * Loads monero_c from the JAR of the library with JNA and checks its ABI version. JNA finds the files of a platform in a folder of the JAR that is
  * named by its resource prefix, which is also the name of the folder in the JAR, and nothing else checks that the two are the same. The files of
- * the folder go to one directory, which is jna.library.path, because JNA extracts only the library that it loads, and libmonero_c finds libusb next
+ * the folder go to one directory, which is jna.library.path, because JNA extracts only the library that it loads, and libmonero-c finds libusb next
  * to itself on Linux.
  *
  * Run: java -cp jna.jar --source 21 JnaSmoke.java <jar> <major.minor.patch>
@@ -46,7 +46,7 @@ public class JnaSmoke {
         if (extracted == 0) throw new IllegalStateException("the JAR has no folder " + folder + ", which is the resource prefix of JNA " + Native.VERSION);
         System.setProperty("jna.library.path", directory.toString());
 
-        MoneroC library = Native.load("monero_c", MoneroC.class);
+        MoneroC library = Native.load("monero-c", MoneroC.class);
         IntByReference major = new IntByReference();
         IntByReference minor = new IntByReference();
         IntByReference patch = new IntByReference();

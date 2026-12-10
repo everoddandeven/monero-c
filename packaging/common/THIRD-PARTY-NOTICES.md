@@ -39,7 +39,7 @@ Trezor common code is not intended to be part of these binaries.
 ## LGPL component distribution
 
 The packages carry a separately packaged shared libusb runtime for the Linux
-and Windows libraries, next to `libmonero_c`, so the native loader can locate
+and Windows libraries, next to `libmonero-c`, so the native loader can locate
 it from the package directory. The macOS and Android libraries link no libusb,
 because their builds disable Trezor support and the libraries use none of it,
 and a package of only those platforms has no libusb source archive.

@@ -48,14 +48,14 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
         run: |
-          file artifact/libmonero_c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file artifact/libmonero_c.so)"; exit 1; }
-          for library in libmonero_c.so libusb-1.0.so.0; do
+          file artifact/libmonero-c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file artifact/libmonero-c.so)"; exit 1; }
+          for library in libmonero-c.so libusb-1.0.so.0; do
             floor=$(objdump -T "artifact/$library" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
             echo "$library glibc floor: $floor"
             test -n "$floor" || { echo "could not determine the glibc floor of $library"; exit 1; }
             test "$(printf '%s\n%s\n' "$GLIBC_FLOOR" "$floor" | sort -V | tail -1)" = "$GLIBC_FLOOR" || { echo "the glibc floor of $library is $floor, above $GLIBC_FLOOR"; exit 1; }
           done
-          ldd_out=$(ldd artifact/libmonero_c.so)
+          ldd_out=$(ldd artifact/libmonero-c.so)
           echo "$ldd_out"
           unexpected=$(echo "$ldd_out" | awk '/=>/ {print $1} /^\// {name=$1; sub(".*/", "", name); print name}' | grep -Ev '^(linux-vdso\.so\.[0-9]+|libc\.so(\.[0-9]+)*|libm\.so(\.[0-9]+)*|libstdc\+\+\.so(\.[0-9]+)*|libgcc_s\.so(\.[0-9]+)*|libpthread\.so(\.[0-9]+)*|librt\.so(\.[0-9]+)*|libdl\.so(\.[0-9]+)*|ld-linux[^ ]*|libusb-1\.0\.so\.0|libudev\.so\.1)$' || true)
           if [ -n "$unexpected" ]; then
@@ -66,13 +66,13 @@ jobs:
           printf '%s\n' "$ldd_out" | grep -q 'libusb-1.0.so.0 =>' || { echo "libusb is not dynamically linked"; exit 1; }
 
       - name: Check the exported symbols
-        run: cmake -DLIBRARY=artifact/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+        run: cmake -DLIBRARY=artifact/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       # the segments, the dynamic section, and how many functions of each kind (the C ABI, C++, C) have a stack protector and a landing pad of the
       # branch protection, which the build of 0.3.0 had in the ones of monero-project and Boost and in none of the others. It reads the symbols
       # of the library of the build, which the archives don't have, since they are stripped
       - name: Check the hardening of the library
-        run: tests/c/abi/check_elf_hardening.sh artifact/libmonero_c.so
+        run: tests/c/abi/check_elf_hardening.sh artifact/libmonero-c.so
 
       # the symbols file and the table of the argument tests are written from the headers, so a function that is added or changed is in both
       - name: Check the argument table
@@ -109,7 +109,7 @@ jobs:
           path: artifact
 
       - name: Check the hardening of the library
-        run: tests/c/abi/check_elf_hardening.sh artifact/libmonero_c.so
+        run: tests/c/abi/check_elf_hardening.sh artifact/libmonero-c.so
 
   library-macos:
     name: ${{ matrix.platform }}
@@ -145,12 +145,12 @@ jobs:
 
       - name: Check the runtime dependencies
         run: |
-          lipo -archs artifact/libmonero_c.dylib | grep -qx "$EXPECTED_ARCH" || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
-          otool -l artifact/libmonero_c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
-          dependencies=$(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}')
+          lipo -archs artifact/libmonero-c.dylib | grep -qx "$EXPECTED_ARCH" || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero-c.dylib)"; exit 1; }
+          otool -l artifact/libmonero-c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
+          dependencies=$(otool -L artifact/libmonero-c.dylib | tail -n +2 | awk '{print $1}')
           echo "$dependencies"
           # the library loads nothing from its own folder: Flutter moves it into a framework of its own, and an XCFramework has one file
-          unexpected=$(echo "$dependencies" | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero_c\.dylib$)' || true)
+          unexpected=$(echo "$dependencies" | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero-c\.dylib$)' || true)
           if [ -n "$unexpected" ]; then
             echo "unexpected non-system runtime dependencies:"
             echo "$unexpected"
@@ -161,16 +161,16 @@ jobs:
       # the load commands. The path is the one that Flutter gives
       - name: Check that the install name can be changed
         run: |
-          cp artifact/libmonero_c.dylib "$RUNNER_TEMP/libmonero_c"
-          install_name_tool -id '@rpath/libmonero_c.framework/Versions/A/libmonero_c' "$RUNNER_TEMP/libmonero_c"
-          otool -D "$RUNNER_TEMP/libmonero_c" | tail -n 1 | grep -Fxq '@rpath/libmonero_c.framework/Versions/A/libmonero_c'
+          cp artifact/libmonero-c.dylib "$RUNNER_TEMP/libmonero-c"
+          install_name_tool -id '@rpath/libmonero-c.framework/Versions/A/libmonero-c' "$RUNNER_TEMP/libmonero-c"
+          otool -D "$RUNNER_TEMP/libmonero-c" | tail -n 1 | grep -Fxq '@rpath/libmonero-c.framework/Versions/A/libmonero-c'
 
       - name: Check the exported symbols
-        run: cmake -DLIBRARY=artifact/libmonero_c.dylib -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+        run: cmake -DLIBRARY=artifact/libmonero-c.dylib -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       # the canary: the library imports the handler and the guard, and many functions call the handler
       - name: Check the hardening of the library
-        run: tests/c/abi/check_macho_hardening.sh artifact/libmonero_c.dylib
+        run: tests/c/abi/check_macho_hardening.sh artifact/libmonero-c.dylib
 
   library-windows:
     name: windows
@@ -208,8 +208,8 @@ jobs:
       # ntldd looks for the libusb DLL next to the library, as the build job finds it in MINGW_PREFIX
       - name: Check the runtime dependencies
         run: |
-          objdump -f artifact/libmonero_c.dll | grep -q "x86-64" || { echo "wrong native library architecture"; exit 1; }
-          ntldd_out=$(ntldd artifact/libmonero_c.dll)
+          objdump -f artifact/libmonero-c.dll | grep -q "x86-64" || { echo "wrong native library architecture"; exit 1; }
+          ntldd_out=$(ntldd artifact/libmonero-c.dll)
           echo "$ntldd_out"
           if echo "$ntldd_out" | grep -qiE 'libusb-1\.0\.dll.*(not found|not_found)'; then
             echo "libusb runtime DLL was not resolved"
@@ -223,4 +223,4 @@ jobs:
       # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI and nothing else. It reads
       # the symbols of the DLL of the build
       - name: Check the hardening and the exports of the library
-        run: bash tests/c/abi/check_pe_hardening.sh artifact/libmonero_c.dll tests/c/abi/monero_c.symbols
+        run: bash tests/c/abi/check_pe_hardening.sh artifact/libmonero-c.dll tests/c/abi/monero_c.symbols

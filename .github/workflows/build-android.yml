@@ -239,23 +239,23 @@ jobs:
 
       - name: Verify the library
         run: |
-          file build/libmonero_c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file build/libmonero_c.so)"; exit 1; }
-          llvm-readelf -d build/libmonero_c.so | grep NEEDED
+          file build/libmonero-c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file build/libmonero-c.so)"; exit 1; }
+          llvm-readelf -d build/libmonero-c.so | grep NEEDED
           # apps that target Android 15 run on devices with 16 KB pages, which map only a library that is aligned to them
-          if llvm-readelf -lW build/libmonero_c.so | awk '$1 == "LOAD" { print $NF }' | grep -vx '0x4000'; then
+          if llvm-readelf -lW build/libmonero-c.so | awk '$1 == "LOAD" { print $NF }' | grep -vx '0x4000'; then
             echo "a segment is not aligned to 16 KB"; exit 1
           fi
           # the system libraries of Android are the only ones that an app has to find
-          if llvm-readelf -d build/libmonero_c.so | grep NEEDED | grep -vE 'lib(c|m|dl|log)\.so'; then
+          if llvm-readelf -d build/libmonero-c.so | grep NEEDED | grep -vE 'lib(c|m|dl|log)\.so'; then
             echo "library is not standalone: unexpected dynamic dependencies above"; exit 1
           fi
           # it exports the functions of monero_c.symbols and nothing else
-          cmake -DLIBRARY=build/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -DNM=llvm-nm -P tests/c/abi/check_symbols.cmake
+          cmake -DLIBRARY=build/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -DNM=llvm-nm -P tests/c/abi/check_symbols.cmake
 
       - name: Stage the Android build
         run: |
           mkdir -p dist
-          cp build/libmonero_c.so dist/
+          cp build/libmonero-c.so dist/
 
       - name: Upload the Android build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

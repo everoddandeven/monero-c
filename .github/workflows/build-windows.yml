@@ -210,15 +210,15 @@ jobs:
       # were linked with the import library, and take only functions of the C ABI from the DLL. The python is the one of the runner
       - name: Export only the C ABI
         shell: pwsh
-        run: python packaging/common/hide-pe-exports.py build/libmonero_c.dll tests/c/abi/monero_c.symbols
+        run: python packaging/common/hide-pe-exports.py build/libmonero-c.dll tests/c/abi/monero_c.symbols
 
       # the library has the OpenSSL that was built above and no other, and its configuration is in the directory that was given
       - name: Check the OpenSSL of the library
         shell: msys2 {0}
         run: |
           built=$(sed -n 's/^# *define OPENSSL_VERSION_STR *"\(.*\)".*/\1/p' "$OPENSSL_ROOT_DIR/include/openssl/opensslv.h")
-          found=$(strings -a build/libmonero_c.dll | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
-          directory=$(strings -a build/libmonero_c.dll | grep '^OPENSSLDIR: ' | sort -u)
+          found=$(strings -a build/libmonero-c.dll | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
+          directory=$(strings -a build/libmonero-c.dll | grep '^OPENSSLDIR: ' | sort -u)
           echo "built: $built, in the library: $found, $directory"
           test -n "$built" && test "$found" = "$built"
           test "$directory" = 'OPENSSLDIR: "C:/Program Files/Common Files/SSL"'
@@ -233,7 +233,7 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p dist
-          cp build/libmonero_c.dll dist/
+          cp build/libmonero-c.dll dist/
           cp "$MINGW_PREFIX/bin/libusb-1.0.dll" dist/
           # on Windows CMake puts the executables in the build root, see CMakeLists.txt
           cp build/monero_c_utils_unit_tests.exe build/monero_c_daemon_unit_tests.exe dist/

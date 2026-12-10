@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds libmonero_c.so for musl, the C library of Alpine Linux, and checks it. It runs in a container of Alpine with the repository in the current
+# Builds libmonero-c.so for musl, the C library of Alpine Linux, and checks it. It runs in a container of Alpine with the repository in the current
 # folder, as root, and leaves the library and the libusb that goes with it in dist/:
 #
 #   docker run --rm -v "$PWD:/work" -w /work alpine:3.22 sh -c 'apk add --no-cache bash && JOBS=1 bash packaging/musl/build.sh'
@@ -142,7 +142,7 @@ echo "::group::monero-cpp"
 echo "::endgroup::"
 
 echo "::group::monero-c"
-# the files of the build are copied and run by the name libmonero_c.so, so it has no version in its soname, as the other builds of the CI
+# the files of the build are copied and run by the name libmonero-c.so, so it has no version in its soname, as the other builds of the CI
 git apply "$work/packaging/musl/monero-c-protobuf.patch"
 mkdir -p build
 (cd build \
@@ -155,7 +155,7 @@ echo "::endgroup::"
 ccache --show-stats
 
 echo "::group::checks"
-library=build/libmonero_c.so
+library=build/libmonero-c.so
 # the machine of the library, and what it needs from the system: the C library of musl, the C++ library and the shared libusb
 readelf -h "$library" | grep -E 'Machine:'
 readelf -d "$library" | grep -E 'NEEDED|SONAME'
@@ -175,5 +175,5 @@ done
 echo "::endgroup::"
 
 mkdir -p dist
-cp build/libmonero_c.so dist/
+cp build/libmonero-c.so dist/
 cp -L /usr/local/lib/libusb-1.0.so.0 dist/

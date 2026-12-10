@@ -31,14 +31,14 @@ fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 
 runtime=$(dpkg-deb -f "$runtime_deb" Package)
 development=$(dpkg-deb -f "$development_deb" Package)
-# the soname is in the library of the runtime package: libmonero_c.so.0.4, and the package is libmonero-c0.4
-soversion=$(dpkg-deb -c "$runtime_deb" | sed -n 's|.* \./usr/lib/.*/libmonero_c\.so\.\([0-9][0-9.]*\) -> .*|\1|p')
-[ -n "$soversion" ] || { echo "FAIL  the runtime package has no libmonero_c.so.<version>"; exit 1; }
+# the soname is in the library of the runtime package: libmonero-c.so.0.4, and the package is libmonero-c0.4
+soversion=$(dpkg-deb -c "$runtime_deb" | sed -n 's|.* \./usr/lib/.*/libmonero-c\.so\.\([0-9][0-9.]*\) -> .*|\1|p')
+[ -n "$soversion" ] || { echo "FAIL  the runtime package has no libmonero-c.so.<version>"; exit 1; }
 # the soname follows the ABI, as the version of find_package() does: the major version, and major.minor while the major version is 0
 IFS=. read -r abi_major abi_minor _ <<< "$abi"
 if [ "$abi_major" = 0 ]; then expected_soversion=0.$abi_minor; else expected_soversion=$abi_major; fi
-[ "$soversion" = "$expected_soversion" ] || fail "the soname of the package is libmonero_c.so.$soversion, and the ABI $abi asks for libmonero_c.so.$expected_soversion"
-[ "$runtime" = "libmonero-c$soversion" ] || fail "the runtime package is $runtime, and the soname libmonero_c.so.$soversion asks for libmonero-c$soversion"
+[ "$soversion" = "$expected_soversion" ] || fail "the soname of the package is libmonero-c.so.$soversion, and the ABI $abi asks for libmonero-c.so.$expected_soversion"
+[ "$runtime" = "libmonero-c$soversion" ] || fail "the runtime package is $runtime, and the soname libmonero-c.so.$soversion asks for libmonero-c$soversion"
 [ "$development" = libmonero-c-dev ] || fail "the development package is $development, not libmonero-c-dev"
 dpkg-deb -f "$development_deb" Depends | grep -F "$runtime (= $(dpkg-deb -f "$runtime_deb" Version))" > /dev/null \
   || fail "the development package does not need the runtime package of its version: $(dpkg-deb -f "$development_deb" Depends)"
@@ -53,29 +53,29 @@ dpkg -s "$runtime" "$development" | grep -E '^(Package|Version|Depends):'
 dpkg -L "$runtime" "$development" | grep -v '/include/\|/licenses/'
 
 libdir=/usr/lib/$(gcc -print-multiarch)
-for file in "$libdir/libmonero_c.so.$soversion" /usr/share/doc/monero_c/LICENSE /usr/share/doc/monero_c/THIRD-PARTY-NOTICES.md; do
+for file in "$libdir/libmonero-c.so.$soversion" /usr/share/doc/monero_c/LICENSE /usr/share/doc/monero_c/THIRD-PARTY-NOTICES.md; do
   [ -e "$file" ] || fail "no $file"
   dpkg -S "$file" | grep -F "$runtime:" > /dev/null || fail "$file is not of $runtime"
 done
-for file in "$libdir/libmonero_c.so" "$libdir/pkgconfig/monero_c.pc" "$libdir/cmake/monero_c/monero_cConfig.cmake" /usr/include/monero_c/monero_c.h; do
+for file in "$libdir/libmonero-c.so" "$libdir/pkgconfig/monero_c.pc" "$libdir/cmake/monero_c/monero_cConfig.cmake" /usr/include/monero_c/monero_c.h; do
   [ -e "$file" ] || fail "no $file"
   dpkg -S "$file" | grep -F "$development:" > /dev/null || fail "$file is not of $development"
 done
 # the name without a version only points at the library
-[ "$(readlink "$libdir/libmonero_c.so")" = "libmonero_c.so.$soversion" ] || fail "libmonero_c.so does not point at libmonero_c.so.$soversion"
+[ "$(readlink "$libdir/libmonero-c.so")" = "libmonero-c.so.$soversion" ] || fail "libmonero-c.so does not point at libmonero-c.so.$soversion"
 # not grep -q: it ends the pipe early, which pipefail counts as a failure of ldconfig
-ldconfig -p | grep "libmonero_c\.so\.$soversion" > /dev/null || fail "libmonero_c.so.$soversion is not in the cache of the linker"
+ldconfig -p | grep "libmonero-c\.so\.$soversion" > /dev/null || fail "libmonero-c.so.$soversion is not in the cache of the linker"
 
 # only the version of the ABI is read, so the check says that the library loads with what it needs and that the install paths are the right ones.
 # The programs ask for the soname, and not for the name without a version
 cmake -S "$here/test" -B "$work/cmake" > /dev/null
 cmake --build "$work/cmake" > /dev/null
 "$work/cmake/consumer" "$abi" || fail "the program found with find_package() does not report the ABI version $abi"
-readelf -d "$work/cmake/consumer" | grep -F "Shared library: [libmonero_c.so.$soversion]" > /dev/null || fail "the program found with find_package() does not ask for libmonero_c.so.$soversion"
+readelf -d "$work/cmake/consumer" | grep -F "Shared library: [libmonero-c.so.$soversion]" > /dev/null || fail "the program found with find_package() does not ask for libmonero-c.so.$soversion"
 # shellcheck disable=SC2046
 cc "$here/test/main.c" $(pkg-config --cflags --libs monero_c) -o "$work/consumer-pc"
 "$work/consumer-pc" "$abi" || fail "the program found with pkg-config does not report the ABI version $abi"
-readelf -d "$work/consumer-pc" | grep -F "Shared library: [libmonero_c.so.$soversion]" > /dev/null || fail "the program found with pkg-config does not ask for libmonero_c.so.$soversion"
+readelf -d "$work/consumer-pc" | grep -F "Shared library: [libmonero-c.so.$soversion]" > /dev/null || fail "the program found with pkg-config does not ask for libmonero-c.so.$soversion"
 
 dpkg -V "$runtime" "$development" || fail "dpkg -V says that a file of the packages is not as it was installed"
 
@@ -85,7 +85,7 @@ for package in "$runtime" "$development"; do
   status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2> /dev/null || true)
   [ "$status" != installed ] || fail "$package is still installed"
 done
-for file in "$libdir/libmonero_c.so" "$libdir/libmonero_c.so.$soversion" "$libdir/pkgconfig/monero_c.pc" "$libdir/cmake/monero_c" /usr/include/monero_c /usr/share/doc/monero_c; do
+for file in "$libdir/libmonero-c.so" "$libdir/libmonero-c.so.$soversion" "$libdir/pkgconfig/monero_c.pc" "$libdir/cmake/monero_c" /usr/include/monero_c /usr/share/doc/monero_c; do
   [ ! -e "$file" ] || fail "$file is still there after the removal"
 done
 

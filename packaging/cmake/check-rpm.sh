@@ -32,13 +32,13 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 
-# the soname is the name of the symlink of the runtime package: libmonero_c.so.0.4. It follows the ABI, as the version of find_package() does: the
+# the soname is the name of the symlink of the runtime package: libmonero-c.so.0.4. It follows the ABI, as the version of find_package() does: the
 # major version, and major.minor while the major version is 0
-soversion=$(rpm -qp --dump "$runtime_rpm" | awk '$1 ~ /\/libmonero_c\.so\.[0-9.]+$/ && $NF != "X" { sub(".*libmonero_c[.]so[.]", "", $1); print $1 }')
-[ -n "$soversion" ] || { echo "FAIL  the runtime package has no symlink libmonero_c.so.<version>"; exit 1; }
+soversion=$(rpm -qp --dump "$runtime_rpm" | awk '$1 ~ /\/libmonero-c\.so\.[0-9.]+$/ && $NF != "X" { sub(".*libmonero-c[.]so[.]", "", $1); print $1 }')
+[ -n "$soversion" ] || { echo "FAIL  the runtime package has no symlink libmonero-c.so.<version>"; exit 1; }
 IFS=. read -r abi_major abi_minor _ <<< "$abi"
 if [ "$abi_major" = 0 ]; then expected_soversion=0.$abi_minor; else expected_soversion=$abi_major; fi
-[ "$soversion" = "$expected_soversion" ] || fail "the soname of the package is libmonero_c.so.$soversion, and the ABI $abi asks for libmonero_c.so.$expected_soversion"
+[ "$soversion" = "$expected_soversion" ] || fail "the soname of the package is libmonero-c.so.$soversion, and the ABI $abi asks for libmonero-c.so.$expected_soversion"
 runtime_nevra=$(rpm -qp --queryformat '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$runtime_rpm")
 development_nevra=$(rpm -qp --queryformat '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$development_rpm")
 rpm -qp --requires "$development_rpm" | grep -F "monero-c = $(rpm -qp --queryformat '%{VERSION}-%{RELEASE}' "$runtime_rpm")" > /dev/null \
@@ -54,29 +54,29 @@ rpm -q --requires monero-c | grep -v '(GLIBC\|(GLIBCXX\|(CXXABI\|(GCC_'
 rpm -q libusb1 || fail "the package did not bring libusb"
 
 # 64-bit libraries are in lib64 on these systems, which the linker finds without a path
-for file in /usr/lib64/libmonero_c.so.$soversion /usr/share/doc/monero_c/LICENSE /usr/share/doc/monero_c/THIRD-PARTY-NOTICES.md; do
+for file in /usr/lib64/libmonero-c.so.$soversion /usr/share/doc/monero_c/LICENSE /usr/share/doc/monero_c/THIRD-PARTY-NOTICES.md; do
   [ -e "$file" ] || fail "no $file"
   [ "$(rpm -qf "$file" 2> /dev/null)" = "$runtime_nevra" ] || fail "$file is not of monero-c"
 done
-for file in /usr/lib64/libmonero_c.so /usr/lib64/pkgconfig/monero_c.pc /usr/lib64/cmake/monero_c/monero_cConfig.cmake /usr/include/monero_c/monero_c.h; do
+for file in /usr/lib64/libmonero-c.so /usr/lib64/pkgconfig/monero_c.pc /usr/lib64/cmake/monero_c/monero_cConfig.cmake /usr/include/monero_c/monero_c.h; do
   [ -e "$file" ] || fail "no $file"
   [ "$(rpm -qf "$file" 2> /dev/null)" = "$development_nevra" ] || fail "$file is not of monero-c-devel"
 done
 # the name without a version only points at the library
-[ "$(readlink /usr/lib64/libmonero_c.so)" = "libmonero_c.so.$soversion" ] || fail "libmonero_c.so does not point at libmonero_c.so.$soversion"
+[ "$(readlink /usr/lib64/libmonero-c.so)" = "libmonero-c.so.$soversion" ] || fail "libmonero-c.so does not point at libmonero-c.so.$soversion"
 # not grep -q: it ends the pipe early, which pipefail counts as a failure of ldconfig
-ldconfig -p | grep "libmonero_c\.so\.$soversion" > /dev/null || fail "libmonero_c.so.$soversion is not in the cache of the linker"
+ldconfig -p | grep "libmonero-c\.so\.$soversion" > /dev/null || fail "libmonero-c.so.$soversion is not in the cache of the linker"
 
 # only the version of the ABI is read, so the check says that the library loads with what it needs and that the install paths are the right ones.
 # The programs ask for the soname, and not for the name without a version
 cmake -S "$here/test" -B "$work/cmake" > /dev/null
 cmake --build "$work/cmake" > /dev/null
 "$work/cmake/consumer" "$abi" || fail "the program found with find_package() does not report the ABI version $abi"
-readelf -d "$work/cmake/consumer" | grep -F "Shared library: [libmonero_c.so.$soversion]" > /dev/null || fail "the program found with find_package() does not ask for libmonero_c.so.$soversion"
+readelf -d "$work/cmake/consumer" | grep -F "Shared library: [libmonero-c.so.$soversion]" > /dev/null || fail "the program found with find_package() does not ask for libmonero-c.so.$soversion"
 # shellcheck disable=SC2046
 cc "$here/test/main.c" $(pkg-config --cflags --libs monero_c) -o "$work/consumer-pc"
 "$work/consumer-pc" "$abi" || fail "the program found with pkg-config does not report the ABI version $abi"
-readelf -d "$work/consumer-pc" | grep -F "Shared library: [libmonero_c.so.$soversion]" > /dev/null || fail "the program found with pkg-config does not ask for libmonero_c.so.$soversion"
+readelf -d "$work/consumer-pc" | grep -F "Shared library: [libmonero-c.so.$soversion]" > /dev/null || fail "the program found with pkg-config does not ask for libmonero-c.so.$soversion"
 
 rpm -V monero-c monero-c-devel || fail "rpm -V says that a file of the packages is not as it was installed"
 
@@ -85,7 +85,7 @@ dnf -y remove monero-c
 for package in monero-c monero-c-devel; do
   if rpm -q "$package" > /dev/null; then fail "$package is still installed"; fi
 done
-for file in /usr/lib64/libmonero_c.so /usr/lib64/libmonero_c.so.$soversion /usr/lib64/pkgconfig/monero_c.pc /usr/lib64/cmake/monero_c /usr/include/monero_c \
+for file in /usr/lib64/libmonero-c.so /usr/lib64/libmonero-c.so.$soversion /usr/lib64/pkgconfig/monero_c.pc /usr/lib64/cmake/monero_c /usr/include/monero_c \
   /usr/share/doc/monero_c; do
   [ ! -e "$file" ] || fail "$file is still there after the removal"
 done

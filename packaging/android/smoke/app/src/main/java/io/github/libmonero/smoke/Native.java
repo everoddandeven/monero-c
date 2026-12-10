@@ -3,7 +3,7 @@ package io.github.libmonero.smoke;
 /** What the smoke test calls. monero_c is loaded first, as the documentation of the archive says, and then the library of the app that links it. */
 public final class Native {
     static {
-        System.loadLibrary("monero_c");
+        System.loadLibrary("monero-c");
         System.loadLibrary("smoke");
     }
 

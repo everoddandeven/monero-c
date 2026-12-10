@@ -2,7 +2,7 @@
 # Checks the hardening of a Linux or Android library of monero-c: the segments and the dynamic section, and how many of its functions the compiler
 # protected.
 #
-#   check_elf_hardening.sh path/to/libmonero_c.so
+#   check_elf_hardening.sh path/to/libmonero-c.so
 #
 # It needs the symbol table of the library, so it checks the one that the build makes and not the stripped one of the archives.
 #

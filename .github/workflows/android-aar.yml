@@ -56,19 +56,19 @@ jobs:
 
       # on the libraries as they are built: the strip below removes the names that it looks for
       - name: Check the notices cover the components that the libraries link
-        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/arm64-v8a/libmonero_c.so artifacts/x86_64/libmonero_c.so
+        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/arm64-v8a/libmonero-c.so artifacts/x86_64/libmonero-c.so
 
       - name: Strip the libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils-aarch64-linux-gnu
-          aarch64-linux-gnu-strip --strip-unneeded artifacts/arm64-v8a/libmonero_c.so
-          strip --strip-unneeded artifacts/x86_64/libmonero_c.so
+          aarch64-linux-gnu-strip --strip-unneeded artifacts/arm64-v8a/libmonero-c.so
+          strip --strip-unneeded artifacts/x86_64/libmonero-c.so
 
       - name: Check the stripped libraries export the C ABI
         run: |
-          cmake -DNM=aarch64-linux-gnu-nm -DLIBRARY=artifacts/arm64-v8a/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
-          cmake -DLIBRARY=artifacts/x86_64/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+          cmake -DNM=aarch64-linux-gnu-nm -DLIBRARY=artifacts/arm64-v8a/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+          cmake -DLIBRARY=artifacts/x86_64/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       - name: Pack the archive
         env:
@@ -76,7 +76,7 @@ jobs:
           MONERO_C_NDK: 30
         run: |
           bash packaging/android/build-aar.sh "$PACKAGE_VERSION" packaging/android/packages \
-            arm64-v8a=artifacts/arm64-v8a/libmonero_c.so x86_64=artifacts/x86_64/libmonero_c.so
+            arm64-v8a=artifacts/arm64-v8a/libmonero-c.so x86_64=artifacts/x86_64/libmonero-c.so
 
       - name: Check the archive
         run: bash packaging/android/check-aar.sh "packaging/android/packages/monero-native-android-$PACKAGE_VERSION.aar" arm64-v8a x86_64

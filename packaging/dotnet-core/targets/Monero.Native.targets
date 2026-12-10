@@ -7,11 +7,11 @@
     Apple silicon Mac and of an Intel one. The library has monero-cpp, monero-project and their dependencies inside, and it needs the C++
     library and iconv of the system.
 
-    The functions are in the app then, so a DllImport("monero_c") has to be resolved to the program itself, as "__Internal" is.
-    NativeLibrary.SetDllImportResolver() does it for the name monero_c, with NativeLibrary.GetMainProgramHandle().
+    The functions are in the app then, so a DllImport("monero-c") has to be resolved to the program itself, as "__Internal" is.
+    NativeLibrary.SetDllImportResolver() does it for the name monero-c, with NativeLibrary.GetMainProgramHandle().
   -->
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'ios' And ('$(RuntimeIdentifier)' == 'ios-arm64' Or '$(RuntimeIdentifier)' == 'iossimulator-arm64' Or '$(RuntimeIdentifier)' == 'iossimulator-x64')">
-    <NativeReference Include="$(MSBuildThisFileDirectory)../runtimes/$(RuntimeIdentifier)/native/libmonero_c.a">
+    <NativeReference Include="$(MSBuildThisFileDirectory)../runtimes/$(RuntimeIdentifier)/native/libmonero-c.a">
       <Kind>Static</Kind>
       <ForceLoad>true</ForceLoad>
       <SmartLink>false</SmartLink>

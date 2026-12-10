@@ -252,7 +252,7 @@ jobs:
           cp /usr/share/doc/libsodium-dev/copyright dist/licenses/libsodium-ISC.txt
           cp /usr/share/doc/libprotobuf-dev/copyright dist/licenses/protobuf-BSD-3-Clause.txt
           cp /usr/share/doc/libevent-dev/copyright dist/licenses/libevent-BSD-3-Clause.txt
-          cp build/libmonero_c.so dist/
+          cp build/libmonero-c.so dist/
           cp -L /usr/local/lib/libusb-1.0.so.0 dist/
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests build/tests/c/integration/monero_c_daemon_integration_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests build/tests/c/integration/monero_c_wallet_integration_tests dist/
@@ -265,17 +265,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # the packages have the soname of the ABI, libmonero_c.so.0.4, and the files above don't: they are staged and run by the name libmonero_c.so.
+      # the packages have the soname of the ABI, libmonero-c.so.0.4, and the files above don't: they are staged and run by the name libmonero-c.so.
       # Only the library is linked again, with the soname, and nothing is compiled
       - name: Link the library with the soname of the packages
         run: |
           cmake -DMONERO_C_VERSIONED_SONAME=ON build
           cmake --build build --target monero_c
-          find build -maxdepth 1 -name 'libmonero_c.so*' -printf '%M %p -> %l\n'
-          readelf -d build/libmonero_c.so | grep -E 'Library soname: \[libmonero_c\.so\.[0-9.]+\]'
+          find build -maxdepth 1 -name 'libmonero-c.so*' -printf '%M %p -> %l\n'
+          readelf -d build/libmonero-c.so | grep -E 'Library soname: \[libmonero-c\.so\.[0-9.]+\]'
 
       - name: Strip the library for the packages
-        run: strip --strip-unneeded "$(readlink -f build/libmonero_c.so)"
+        run: strip --strip-unneeded "$(readlink -f build/libmonero-c.so)"
 
       # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb packages have the library and what it needs.
       # Only the paths of the install change, so the build is not compiled again
@@ -361,7 +361,7 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-coverage
-          find build-coverage -type f \( -name '*.gcno' -o -name libmonero_c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-coverage/ \;
+          find build-coverage -type f \( -name '*.gcno' -o -name libmonero-c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-coverage/ \;
 
       - name: Upload the coverage build
         if: env.INSTRUMENTED == 'true'
@@ -388,7 +388,7 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-sanitizers
-          find build-sanitizers -type f \( -name libmonero_c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-sanitizers/ \;
+          find build-sanitizers -type f \( -name libmonero-c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-sanitizers/ \;
 
       - name: Upload the sanitizers build
         if: env.INSTRUMENTED == 'true'
@@ -414,7 +414,7 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-tsan
-          find build-tsan -type f \( -name libmonero_c.so -o -name monero_c_threads_unit_tests \) -exec cp --parents {} stage-tsan/ \;
+          find build-tsan -type f \( -name libmonero-c.so -o -name monero_c_threads_unit_tests \) -exec cp --parents {} stage-tsan/ \;
 
       - name: Upload the ThreadSanitizer build
         if: env.INSTRUMENTED == 'true'

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the XCFramework of the macOS and iOS libraries and zips it. It has a slice for each of: macOS (libmonero_c.dylib, x86_64 and arm64 in one
-# universal file, which links no libusb and is the only file), the iOS device (a static libmonero_c.a for arm64) and the iOS simulator (a static
-# libmonero_c.a, x86_64 and arm64 in one file). All have the headers and a module map, so Swift can import MoneroC. Run it on macOS, which has
+# Builds the XCFramework of the macOS and iOS libraries and zips it. It has a slice for each of: macOS (libmonero-c.dylib, x86_64 and arm64 in one
+# universal file, which links no libusb and is the only file), the iOS device (a static libmonero-c.a for arm64) and the iOS simulator (a static
+# libmonero-c.a, x86_64 and arm64 in one file). All have the headers and a module map, so Swift can import MoneroC. Run it on macOS, which has
 # lipo, codesign and xcodebuild.
 #
 # usage: build-xcframework.sh <version> <output folder> <macOS x86_64 folder> <macOS arm64 folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
-# The folders are the ones that CI uploads: libmonero_c.dylib for macOS and libmonero_c.a for iOS.
+# The folders are the ones that CI uploads: libmonero-c.dylib for macOS and libmonero-c.a for iOS.
 set -euo pipefail
 
 if [ "$#" -ne 7 ]; then
@@ -29,7 +29,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/universal" "$work/include" "$work/ios-device" "$work/ios-simulator"
 
-library=libmonero_c.dylib
+library=libmonero-c.dylib
 for folder in "$x86_64" "$arm64"; do
   [ -s "$folder/$library" ] || { echo "no $library in $folder" >&2; exit 1; }
 done
@@ -39,10 +39,10 @@ codesign --force --sign - "$work/universal/$library"
 
 # a static library is not signed, and the app that links it is. The two architectures of the simulator are one file
 for folder in "$ios" "$simulator_arm64" "$simulator_x86_64"; do
-  [ -s "$folder/libmonero_c.a" ] || { echo "no libmonero_c.a in $folder" >&2; exit 1; }
+  [ -s "$folder/libmonero-c.a" ] || { echo "no libmonero-c.a in $folder" >&2; exit 1; }
 done
-cp "$ios/libmonero_c.a" "$work/ios-device/libmonero_c.a"
-lipo -create "$simulator_arm64/libmonero_c.a" "$simulator_x86_64/libmonero_c.a" -output "$work/ios-simulator/libmonero_c.a"
+cp "$ios/libmonero-c.a" "$work/ios-device/libmonero-c.a"
+lipo -create "$simulator_arm64/libmonero-c.a" "$simulator_x86_64/libmonero-c.a" -output "$work/ios-simulator/libmonero-c.a"
 
 # the headers, in the layout that monero_c.h includes them in
 while read -r header; do
@@ -60,9 +60,9 @@ module MoneroC {
 MODULEMAP
 
 xcodebuild -create-xcframework \
-  -library "$work/universal/libmonero_c.dylib" -headers "$work/include" \
-  -library "$work/ios-device/libmonero_c.a" -headers "$work/include" \
-  -library "$work/ios-simulator/libmonero_c.a" -headers "$work/include" \
+  -library "$work/universal/libmonero-c.dylib" -headers "$work/include" \
+  -library "$work/ios-device/libmonero-c.a" -headers "$work/include" \
+  -library "$work/ios-simulator/libmonero-c.a" -headers "$work/include" \
   -output "$work/$name.xcframework"
 
 # the licenses, without the source archive of libusb, which the library does not link

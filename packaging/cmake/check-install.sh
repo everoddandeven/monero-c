@@ -3,8 +3,8 @@
 # other, a program finds the library with find_package() and with pkg-config, and prints its ABI version, which is compared with the header. The
 # build folder is not built again, only installed. Linux has the same in build-linux.yml, with the paths of the .deb and the .rpm.
 #
-# On Windows the library is libmonero_c.dll in bin/ and its import library libmonero_c.dll.a in lib/, because a program finds a DLL through PATH and
-# links an import library. On macOS the library is libmonero_c.dylib in lib/.
+# On Windows the library is libmonero-c.dll in bin/ and its import library libmonero-c.dll.a in lib/, because a program finds a DLL through PATH and
+# links an import library. On macOS the library is libmonero-c.dylib in lib/.
 #
 # usage: check-install.sh <build folder> <folder to install to>
 set -u
@@ -29,13 +29,13 @@ native() {
 
 case "$(uname -s)" in
   Darwin)
-    library_files="lib/libmonero_c.dylib"
+    library_files="lib/libmonero-c.dylib"
     exe_suffix=""
     # the executable finds a library that is installed under @rpath by an rpath, and the DLL by PATH
     rpath_flags="-Wl,-rpath,$prefix/lib"
     ;;
   MINGW* | MSYS* | CYGWIN*)
-    library_files="bin/libmonero_c.dll lib/libmonero_c.dll.a"
+    library_files="bin/libmonero-c.dll lib/libmonero-c.dll.a"
     exe_suffix=".exe"
     rpath_flags=""
     ;;

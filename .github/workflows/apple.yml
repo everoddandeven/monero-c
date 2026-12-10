@@ -75,7 +75,7 @@ jobs:
 
       # the static libraries of iOS have the components that the dylib of macOS has inside, so their notices have to be in the package
       - name: Check the notices cover the components that the libraries link
-        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/mac-arm64/libmonero_c.dylib artifacts/ios-arm64/libmonero_c.a artifacts/ios-simulator-arm64/libmonero_c.a artifacts/ios-simulator-x86_64/libmonero_c.a
+        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/mac-arm64/libmonero-c.dylib artifacts/ios-arm64/libmonero-c.a artifacts/ios-simulator-arm64/libmonero-c.a artifacts/ios-simulator-x86_64/libmonero-c.a
 
       - name: Make the XCFramework
         run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/mac-x86_64 artifacts/mac-arm64 artifacts/ios-arm64 artifacts/ios-simulator-arm64 artifacts/ios-simulator-x86_64

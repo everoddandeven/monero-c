@@ -220,7 +220,7 @@ jobs:
       - name: Check the OpenSSL of the library
         run: |
           built=$(sed -n 's/^# *define OPENSSL_VERSION_STR *"\(.*\)".*/\1/p' "$OPENSSL_ROOT_DIR/include/openssl/opensslv.h")
-          found=$(strings -a build/libmonero_c.dylib | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
+          found=$(strings -a build/libmonero-c.dylib | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
           echo "built: $built, in the library: $found"
           test -n "$built" && test "$found" = "$built"
 
@@ -232,7 +232,7 @@ jobs:
       - name: Stage the macOS build
         run: |
           mkdir -p dist
-          cp build/libmonero_c.dylib dist/
+          cp build/libmonero-c.dylib dist/
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests dist/
 

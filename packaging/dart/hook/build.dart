@@ -60,27 +60,27 @@ class _Target {
 
   static _Target of(OS os, Architecture architecture) {
     if (os == OS.linux && architecture == Architecture.x64) {
-      return const _Target('linux-x86_64', 'libmonero_c.so', ['libusb-1.0.so.0']);
+      return const _Target('linux-x86_64', 'libmonero-c.so', ['libusb-1.0.so.0']);
     }
     if (os == OS.linux && architecture == Architecture.arm64) {
-      return const _Target('linux-arm64', 'libmonero_c.so', ['libusb-1.0.so.0']);
+      return const _Target('linux-arm64', 'libmonero-c.so', ['libusb-1.0.so.0']);
     }
     // the macOS, Windows and Android libraries have no Trezor support, so they import no libusb. That matters on macOS above all: Flutter
     // makes a framework of each dylib, and a library that loads another one from its own folder would not find it
     if (os == OS.macOS && architecture == Architecture.x64) {
-      return const _Target('mac-x86_64', 'libmonero_c.dylib');
+      return const _Target('mac-x86_64', 'libmonero-c.dylib');
     }
     if (os == OS.macOS && architecture == Architecture.arm64) {
-      return const _Target('mac-arm64', 'libmonero_c.dylib');
+      return const _Target('mac-arm64', 'libmonero-c.dylib');
     }
     if (os == OS.windows && architecture == Architecture.x64) {
-      return const _Target('windows', 'libmonero_c.dll');
+      return const _Target('windows', 'libmonero-c.dll');
     }
     if (os == OS.android && architecture == Architecture.arm64) {
-      return const _Target('android-arm64', 'libmonero_c.so');
+      return const _Target('android-arm64', 'libmonero-c.so');
     }
     if (os == OS.android && architecture == Architecture.x64) {
-      return const _Target('android-x86_64', 'libmonero_c.so');
+      return const _Target('android-x86_64', 'libmonero-c.so');
     }
     throw UnsupportedError('monero_native has no library for $os on $architecture');
   }

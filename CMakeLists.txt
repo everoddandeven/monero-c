@@ -341,7 +341,7 @@ target_include_directories(monero_c-obj
 
 add_library(monero_c SHARED $<TARGET_OBJECTS:monero_c-obj>)
 add_library(monero_c-static STATIC $<TARGET_OBJECTS:monero_c-obj>)
-set_target_properties(monero_c-static PROPERTIES OUTPUT_NAME monero_c)
+set_target_properties(monero_c monero_c-static PROPERTIES OUTPUT_NAME monero-c)
 if (APPLE)
   set_target_properties(monero_c PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@loader_path")
 elseif (UNIX)

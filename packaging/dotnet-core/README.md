@@ -1,6 +1,6 @@
 # Monero.Native
 
-The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library for each supported platform, with a shared libusb on Linux and Windows, and no managed assembly. Load it with `DllImport("monero_c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`. On iOS the library is static and the app links it.
+The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library for each supported platform, with a shared libusb on Linux and Windows, and no managed assembly. Load it with `DllImport("monero-c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`. On iOS the library is static and the app links it.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -22,15 +22,15 @@ Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 
 
 ### Android
 
-The libraries are `runtimes/android-arm64/native/libmonero_c.so` and `runtimes/android-x64/native/libmonero_c.so`, the ones of the Android archive. .NET for Android puts the library of the runtime identifier of the app in its `lib/<abi>/` folder, and `DllImport("monero_c")` finds it as on Linux. The library has no libusb and no Trezor support.
+The libraries are `runtimes/android-arm64/native/libmonero-c.so` and `runtimes/android-x64/native/libmonero-c.so`, the ones of the Android archive. .NET for Android puts the library of the runtime identifier of the app in its `lib/<abi>/` folder, and `DllImport("monero-c")` finds it as on Linux. The library has no libusb and no Trezor support.
 
 ### iOS
 
-An app of iOS can't load a library from a file, so the libraries of iOS are static archives, `runtimes/<rid>/native/libmonero_c.a`, which have monero-cpp, monero-project and their dependencies inside. The package has a `build/Monero.Native.targets` that gives the archive of the runtime identifier of the build to .NET for iOS as a `NativeReference`, with `-lc++ -liconv`. Because the functions are in the app, `DllImport("monero_c")` has to be resolved to the program itself:
+An app of iOS can't load a library from a file, so the libraries of iOS are static archives, `runtimes/<rid>/native/libmonero-c.a`, which have monero-cpp, monero-project and their dependencies inside. The package has a `build/Monero.Native.targets` that gives the archive of the runtime identifier of the build to .NET for iOS as a `NativeReference`, with `-lc++ -liconv`. Because the functions are in the app, `DllImport("monero-c")` has to be resolved to the program itself:
 
 ```csharp
 NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, (name, assembly, path) =>
-    name == "monero_c" ? NativeLibrary.GetMainProgramHandle() : IntPtr.Zero);
+    name == "monero-c" ? NativeLibrary.GetMainProgramHandle() : IntPtr.Zero);
 ```
 
 An app that links its own OpenSSL, Boost or libsodium gets duplicate symbols, because the archive has its own. There is no CA file in the system of iOS, so a connection to an `https` daemon with `sslVerify` on needs the path of one in `SSL_CERT_FILE`. The `.targets` file and this resolver were not tried in an app: the build of the package only checks that the archives are in it.

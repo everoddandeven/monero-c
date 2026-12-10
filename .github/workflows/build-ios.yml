@@ -251,20 +251,20 @@ jobs:
           cmake --build . --target monero_c-static -j3
           cd ..
           cat build/monero_c_archives.txt
-          bash packaging/ios/merge-archives.sh build/monero_c_archives.txt dist/libmonero_c.a
+          bash packaging/ios/merge-archives.sh build/monero_c_archives.txt dist/libmonero-c.a
 
       - name: Verify the library
         run: |
-          lipo -archs dist/libmonero_c.a | grep -qx "$CPU" || { echo "wrong architecture: $(lipo -archs dist/libmonero_c.a)"; exit 1; }
+          lipo -archs dist/libmonero-c.a | grep -qx "$CPU" || { echo "wrong architecture: $(lipo -archs dist/libmonero-c.a)"; exit 1; }
           # the platform that the objects were built for: a library for the device has to be refused by the simulator, and the other way round
           # (otool prints the number of the platform: 2 is iOS and 7 is the simulator)
-          platforms=$(xcrun otool -l dist/libmonero_c.a | awk '/^ *platform / { print $2 }' | sort -u)
+          platforms=$(xcrun otool -l dist/libmonero-c.a | awk '/^ *platform / { print $2 }' | sort -u)
           echo "platforms: $platforms"
           if [ "$EXPECTED_PLATFORM" = IOS ]; then expected='^(2|IOS)$'; else expected='^(7|IOSSIMULATOR)$'; fi
           [ -n "$platforms" ] || { echo "no object has a platform"; exit 1; }
           if echo "$platforms" | grep -Ev "$expected"; then echo "an object is not for $EXPECTED_PLATFORM"; exit 1; fi
           # it defines the functions of the C ABI
-          xcrun nm -gU dist/libmonero_c.a 2> /dev/null | awk '$2 == "T" { sub(/^_/, "", $3); print $3 }' | LC_ALL=C sort -u > defined.txt
+          xcrun nm -gU dist/libmonero-c.a 2> /dev/null | awk '$2 == "T" { sub(/^_/, "", $3); print $3 }' | LC_ALL=C sort -u > defined.txt
           LC_ALL=C sort -u tests/c/abi/monero_c.symbols > expected.txt
           missing=$(LC_ALL=C comm -13 defined.txt expected.txt)
           [ -z "$missing" ] || { echo "the library lacks:"; echo "$missing"; exit 1; }
@@ -273,7 +273,7 @@ jobs:
       # The system libraries that the library needs are the ones that the module map of the XCFramework names
       - name: Link a program with the library
         run: |
-          xcrun --sdk "$SDK" clang -arch "$CPU" -isysroot "$SDK_PATH" "$MIN_FLAG" -I src packaging/cmake/test/main.c dist/libmonero_c.a -lc++ -liconv -o consumer
+          xcrun --sdk "$SDK" clang -arch "$CPU" -isysroot "$SDK_PATH" "$MIN_FLAG" -I src packaging/cmake/test/main.c dist/libmonero-c.a -lc++ -liconv -o consumer
           lipo -archs consumer
 
       - name: Upload the iOS build

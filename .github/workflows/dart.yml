@@ -156,7 +156,7 @@ jobs:
           if dart test; then echo "the hook accepted an archive with a wrong checksum"; exit 1; fi
 
   # Flutter makes a framework of each dylib of a code asset and changes its install name, so a library that loads another one from its own folder
-  # (as libmonero_c did with libusb) fails in an app and not in a Dart test. The app is made here: flutter create, then the package, the folder of
+  # (as libmonero-c did with libusb) fails in an app and not in a Dart test. The app is made here: flutter create, then the package, the folder of
   # the library and one test that runs in the app and calls the library
   flutter-macos:
     name: flutter test (mac-arm64)

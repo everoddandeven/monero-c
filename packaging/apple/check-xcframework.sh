@@ -28,13 +28,13 @@ plutil -lint "$framework/Info.plist" > /dev/null || fail "Info.plist is not vali
 slice=$(ls -d "$framework"/macos-* 2> /dev/null | head -1)
 [ -n "$slice" ] || { echo "FAIL  no macOS slice"; exit 1; }
 
-archs=$(lipo -archs "$slice/libmonero_c.dylib" 2> /dev/null)
-case " $archs " in *" x86_64 "*) ;; *) fail "libmonero_c.dylib has no x86_64 slice ($archs)" ;; esac
-case " $archs " in *" arm64 "*) ;; *) fail "libmonero_c.dylib has no arm64 slice ($archs)" ;; esac
+archs=$(lipo -archs "$slice/libmonero-c.dylib" 2> /dev/null)
+case " $archs " in *" x86_64 "*) ;; *) fail "libmonero-c.dylib has no x86_64 slice ($archs)" ;; esac
+case " $archs " in *" arm64 "*) ;; *) fail "libmonero-c.dylib has no arm64 slice ($archs)" ;; esac
 # the library is the only file of the slice that is not a header, and it loads nothing from its own folder
-[ -z "$(find "$slice" -maxdepth 1 -type f ! -name libmonero_c.dylib)" ] || fail "the slice has files besides libmonero_c.dylib"
-unexpected=$(otool -L "$slice/libmonero_c.dylib" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero_c\.dylib$)' || true)
-[ -z "$unexpected" ] || fail "libmonero_c loads more than the system: $unexpected"
+[ -z "$(find "$slice" -maxdepth 1 -type f ! -name libmonero-c.dylib)" ] || fail "the slice has files besides libmonero-c.dylib"
+unexpected=$(otool -L "$slice/libmonero-c.dylib" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero-c\.dylib$)' || true)
+[ -z "$unexpected" ] || fail "libmonero-c loads more than the system: $unexpected"
 
 while read -r header; do
   [ -s "$slice/Headers/$header" ] || fail "no header $header"
@@ -50,25 +50,25 @@ done
 [ ! -e "$framework/licenses/source" ] || fail "the source archive of libusb is in the XCFramework, and the library links no libusb"
 
 # the programs link the library of the XCFramework and run on the architecture of this system
-cc -I "$slice/Headers" "$here/smoke/smoke.c" -L "$slice" -lmonero_c -Wl,-rpath,"$slice" -o "$work/smoke-c" || fail "the C program does not build"
+cc -I "$slice/Headers" "$here/smoke/smoke.c" -L "$slice" -lmonero-c -Wl,-rpath,"$slice" -o "$work/smoke-c" || fail "the C program does not build"
 "$work/smoke-c" "$abi" || fail "the C program does not run, or has another ABI version"
-xcrun swiftc -I "$slice/Headers" "$here/smoke/smoke.swift" -L "$slice" -lmonero_c -Xlinker -rpath -Xlinker "$slice" -o "$work/smoke-swift" || fail "the Swift program does not build"
+xcrun swiftc -I "$slice/Headers" "$here/smoke/smoke.swift" -L "$slice" -lmonero-c -Xlinker -rpath -Xlinker "$slice" -o "$work/smoke-swift" || fail "the Swift program does not build"
 "$work/smoke-swift" "$abi" || fail "the Swift program does not run, or has another ABI version"
 
 # the slices of iOS: a static library each, for the device (arm64) and for the simulator (x86_64 and arm64), built for that platform. otool prints the
 # number of the platform: 2 is iOS and 7 is the simulator
 check_ios_slice() {
   local slice_dir=$1 expected_archs=$2 expected_platform=$3
-  if [ ! -s "$slice_dir/libmonero_c.a" ]; then
-    fail "no $(basename "$slice_dir")/libmonero_c.a"
+  if [ ! -s "$slice_dir/libmonero-c.a" ]; then
+    fail "no $(basename "$slice_dir")/libmonero-c.a"
     return
   fi
   local found arch platforms
-  found=$(lipo -archs "$slice_dir/libmonero_c.a" 2> /dev/null)
+  found=$(lipo -archs "$slice_dir/libmonero-c.a" 2> /dev/null)
   for arch in $expected_archs; do
     case " $found " in *" $arch "*) ;; *) fail "$(basename "$slice_dir") has no $arch slice ($found)" ;; esac
   done
-  platforms=$(otool -l "$slice_dir/libmonero_c.a" 2> /dev/null | awk '/^ *platform / { print $2 }' | sort -u)
+  platforms=$(otool -l "$slice_dir/libmonero-c.a" 2> /dev/null | awk '/^ *platform / { print $2 }' | sort -u)
   [ -n "$platforms" ] || fail "$(basename "$slice_dir") has no object with a platform"
   if echo "$platforms" | grep -Ev "$expected_platform" > /dev/null; then
     fail "$(basename "$slice_dir") has objects for another platform than $expected_platform: $(echo "$platforms" | tr '\n' ' ')"
@@ -88,7 +88,7 @@ check_ios_slice "$simulator" "x86_64 arm64" '^(7|IOSSIMULATOR)$'
 # not name. It is not run: this system has no device and no simulator booted
 link_ios() {
   local sdk=$1 target=$2 slice_dir=$3
-  xcrun --sdk "$sdk" swiftc -target "$target" -I "$slice_dir/Headers" "$here/smoke/smoke.swift" -L "$slice_dir" -lmonero_c -o "$work/smoke-$target" \
+  xcrun --sdk "$sdk" swiftc -target "$target" -I "$slice_dir/Headers" "$here/smoke/smoke.swift" -L "$slice_dir" -lmonero-c -o "$work/smoke-$target" \
     || fail "the Swift program for $target does not link"
 }
 link_ios iphoneos arm64-apple-ios13.0 "$device"

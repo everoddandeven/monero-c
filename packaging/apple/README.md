@@ -1,6 +1,6 @@
 # MoneroC.xcframework
 
-The libraries of monero-c as an XCFramework, for Swift and C programs on macOS and on iOS. It has `libmonero_c.dylib` for macOS (x86-64 and Apple silicon in one universal file, which loads nothing from its own folder), a static `libmonero_c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift.
+The libraries of monero-c as an XCFramework, for Swift and C programs on macOS and on iOS. It has `libmonero-c.dylib` for macOS (x86-64 and Apple silicon in one universal file, which loads nothing from its own folder), a static `libmonero-c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -10,10 +10,10 @@ The zip `MoneroC-<version>.xcframework.zip` has `MoneroC.xcframework/`:
 
 | Path | What |
 | --- | --- |
-| `macos-arm64_x86_64/libmonero_c.dylib` | The library, universal. macOS 11.0 or newer |
+| `macos-arm64_x86_64/libmonero-c.dylib` | The library, universal. macOS 11.0 or newer |
 | `macos-arm64_x86_64/Headers/` | The public headers and `module.modulemap` (module `MoneroC`) |
-| `ios-arm64/libmonero_c.a` | The static library for iOS devices (arm64). iOS 13.0 or newer |
-| `ios-arm64_x86_64-simulator/libmonero_c.a` | The static library for the iOS simulator, on Apple silicon and on Intel in one file. iOS 13.0 or newer |
+| `ios-arm64/libmonero-c.a` | The static library for iOS devices (arm64). iOS 13.0 or newer |
+| `ios-arm64_x86_64-simulator/libmonero-c.a` | The static library for the iOS simulator, on Apple silicon and on Intel in one file. iOS 13.0 or newer |
 | `ios-*/Headers/` | The same headers and module map |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/` | The licenses. The library links no libusb, so there is no source archive of it |
 
@@ -42,11 +42,11 @@ if monero_utils_get_abi_version(&major, &minor, &patch) == MONERO_OK {
 
 Call `monero_utils_get_abi_version()` after the program starts and compare the major and minor versions with the ones your code was written for. While the major version is 0, a different minor version can break callers.
 
-A program that is not a Swift package links the library in the folder of the slice: `-I <slice>/Headers -L <slice> -lmonero_c -Wl,-rpath,<slice>`. The check of the CI does it with `cc` and with `swiftc`, in [`smoke/`](smoke).
+A program that is not a Swift package links the library in the folder of the slice: `-I <slice>/Headers -L <slice> -lmonero-c -Wl,-rpath,<slice>`. The check of the CI does it with `cc` and with `swiftc`, in [`smoke/`](smoke).
 
 ## Limits
 
-* A dynamic library is not copied into an app bundle by Xcode as a framework is. A Mac app has to copy `libmonero_c.dylib` into the folder of its bundle where its executable finds it (`@rpath`), and sign it. This is not tested.
+* A dynamic library is not copied into an app bundle by Xcode as a framework is. A Mac app has to copy `libmonero-c.dylib` into the folder of its bundle where its executable finds it (`@rpath`), and sign it. This is not tested.
 * The libraries are signed ad hoc, not with a Developer ID, and they are not notarized.
 * The static library of iOS has its own OpenSSL, Boost and the other dependencies, and exports all of their symbols. An app that links another copy of one of them, such as OpenSSL, can get a duplicate symbol at link time.
 * iOS has no file with the certificates of the system. To connect to a daemon with TLS and `sslVerify` on, give the library a PEM file with `SSL_CERT_FILE` before the first connection.

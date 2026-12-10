@@ -69,7 +69,7 @@ jobs:
 
       # on the libraries as they are built: the strip below removes the names that it looks for
       - name: Check the notices cover the components that the libraries link
-        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/*/*monero_c*
+        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/*/*monero-c*
 
       - name: Strip the Linux and macOS libraries
         run: |
@@ -82,8 +82,8 @@ jobs:
 
       - name: Check the stripped libraries export the C ABI
         run: |
-          cmake -DLIBRARY=artifacts/linux-x86-64/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
-          cmake -DNM=aarch64-linux-gnu-nm -DLIBRARY=artifacts/linux-aarch64/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+          cmake -DLIBRARY=artifacts/linux-x86-64/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+          cmake -DNM=aarch64-linux-gnu-nm -DLIBRARY=artifacts/linux-aarch64/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       - name: Pack the JAR
         run: |

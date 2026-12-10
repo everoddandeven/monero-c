@@ -32,9 +32,9 @@ set(MONERO_C_VERSION ${CMAKE_MATCH_1})
 # the soname of the Linux library follows the ABI, as find_package() does: the major version once there is one, and major.minor before 1.0,
 # when a different minor version can break a program. A program that links the library records the soname, so it loads only the library
 # that it was linked against. Android has no versions in the names of the libraries of an app, and the libraries of macOS and Windows need
-# none for the install rules. A build whose files are copied and run by the name libmonero_c.so, as the CI does, turns this off: the
+# none for the install rules. A build whose files are copied and run by the name libmonero-c.so, as the CI does, turns this off: the
 # executables that it links ask for the soname, which a copy of the file does not have
-option(MONERO_C_VERSIONED_SONAME "Give the library of Linux the soname libmonero_c.so.<ABI version>, which the packages of a distribution have" ON)
+option(MONERO_C_VERSIONED_SONAME "Give the library of Linux the soname libmonero-c.so.<ABI version>, which the packages of a distribution have" ON)
 if (MONERO_C_VERSIONED_SONAME AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
   if (MONERO_C_ABI_MAJOR EQUAL 0)
     set(MONERO_C_SOVERSION 0.${MONERO_C_ABI_MINOR})

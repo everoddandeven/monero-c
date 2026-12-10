@@ -27,7 +27,7 @@ public class SmokeTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         try (ZipFile apk = new ZipFile(context.getApplicationInfo().sourceDir)) {
             for (String abi : new String[] {"arm64-v8a", "x86_64"}) {
-                String name = "lib/" + abi + "/libmonero_c.so";
+                String name = "lib/" + abi + "/libmonero-c.so";
                 assertNotNull("no " + name + " in the APK", apk.getEntry(name));
             }
         }

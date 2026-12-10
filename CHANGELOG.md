@@ -30,6 +30,11 @@
 
 ### Changed
 
+* **Breaking:** the library is `libmonero-c`, with a hyphen, as the Debian and RPM packages already were: `libmonero-c.so` (soname `libmonero-c.so.0.4`),
+  `libmonero-c.dylib`, `libmonero-c.dll`, `libmonero-c.a` and `libmonero-c.framework`. The CMake targets (`monero_c`, `monero_c::monero_c`), `find_package(monero_c)`,
+  `monero_c.pc`, the header folder `monero_c/` and the Prefab module keep their names. A program links it with `-lmonero-c`, and `pkg-config --libs monero_c`
+  says so. The name to load follows the file: `DllImport("monero-c")` in .NET, `System.loadLibrary("monero-c")` on Android and `Native.load("monero-c", ...)` with
+  JNA. The Windows DLL of the NuGet package and of the JAR is `monero-c.dll`. The entries of this changelog about the older releases keep the old name.
 * The macOS library links no libusb. It used none of it, since monero-project is built without Trezor there, but it loaded `libusb-1.0.0.dylib` from its
   own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked, and the
   XCFramework needed it next to the library. The macOS archives, the XCFramework, the JAR and the NuGet package have `libmonero_c.dylib` only, and the

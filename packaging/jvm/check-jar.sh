@@ -27,11 +27,11 @@ grep -q '^Automatic-Module-Name: ' "$work/META-INF/MANIFEST.MF" || fail "the man
 for platform in "$@"; do
   before=$failures
   case $platform in
-    linux-x86-64) files="libmonero_c.so libusb-1.0.so.0"; type='ELF.*x86-64' ;;
-    linux-aarch64) files="libmonero_c.so libusb-1.0.so.0"; type='ELF.*ARM aarch64' ;;
-    darwin-x86-64) files="libmonero_c.dylib"; type='Mach-O.*x86_64' ;;
-    darwin-aarch64) files="libmonero_c.dylib"; type='Mach-O.*arm64' ;;
-    win32-x86-64) files="monero_c.dll libusb-1.0.dll"; type='PE32\+ executable.*DLL.*x86-64' ;;
+    linux-x86-64) files="libmonero-c.so libusb-1.0.so.0"; type='ELF.*x86-64' ;;
+    linux-aarch64) files="libmonero-c.so libusb-1.0.so.0"; type='ELF.*ARM aarch64' ;;
+    darwin-x86-64) files="libmonero-c.dylib"; type='Mach-O.*x86_64' ;;
+    darwin-aarch64) files="libmonero-c.dylib"; type='Mach-O.*arm64' ;;
+    win32-x86-64) files="monero-c.dll libusb-1.0.dll"; type='PE32\+ executable.*DLL.*x86-64' ;;
     *) fail "unknown platform $platform"; continue ;;
   esac
   for file in $files; do

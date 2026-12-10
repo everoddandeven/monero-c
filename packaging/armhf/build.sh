@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds libmonero_c.so for 32-bit ARM with hardware floating point (armhf: ARMv7-A, as Debian armhf, Raspberry Pi OS 32-bit and the RID linux-arm of
+# Builds libmonero-c.so for 32-bit ARM with hardware floating point (armhf: ARMv7-A, as Debian armhf, Raspberry Pi OS 32-bit and the RID linux-arm of
 # .NET) and checks it. It cross-compiles in a container of Debian 12 on x86-64 with the repository in the current folder, as root, and leaves the
 # library and the libusb that goes with it in dist/:
 #
@@ -174,7 +174,7 @@ echo "::group::monero-cpp"
 echo "::endgroup::"
 
 echo "::group::monero-c"
-# the files of the build are copied and run by the name libmonero_c.so, so it has no version in its soname, as the other builds of the CI
+# the files of the build are copied and run by the name libmonero-c.so, so it has no version in its soname, as the other builds of the CI
 mkdir -p build
 (cd build \
   && cmake -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DMONERO_C_STATIC_DEPENDENCIES=ON \
@@ -186,7 +186,7 @@ echo "::endgroup::"
 ccache --show-stats
 
 echo "::group::checks"
-library=build/libmonero_c.so
+library=build/libmonero-c.so
 # the machine of the library, and what it needs from the system: glibc, the C++ library and the shared libusb
 readelf -h "$library" | grep -E 'Machine:.*ARM'
 readelf -A "$library" | grep -E 'Tag_CPU_arch|Tag_ABI_VFP_args|Tag_FP_arch'
@@ -213,4 +213,4 @@ for test in utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_c
 done
 echo "::endgroup::"
 
-cp build/libmonero_c.so dist/
+cp build/libmonero-c.so dist/
