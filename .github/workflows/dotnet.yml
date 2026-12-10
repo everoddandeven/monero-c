@@ -85,7 +85,8 @@ jobs:
           cp artifacts/monero-c-ios-simulator-arm64/libmonero-c.a "$package_runtimes/iossimulator-arm64/native/"
           cp artifacts/monero-c-ios-simulator-x86_64/libmonero-c.a "$package_runtimes/iossimulator-x64/native/"
 
-      # on the libraries as they are built: the strip below removes the names that it looks for
+      # on the libraries as they are built: the strip below removes the names that it looks for. These are the libraries of every platform, which
+      # the JAR, the XCFramework, the AAR and the archives have too, so the other packages do not check them again
       - name: Check the notices cover the components that the libraries link
         run: |
           package_runtimes=packaging/dotnet-core/runtimes

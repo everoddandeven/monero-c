@@ -43,10 +43,6 @@ jobs:
       - name: Stage the license texts
         run: cp -R artifacts/monero-c-linux-x86_64/licenses packaging/common/
 
-      # the static libraries of iOS have the components that the dylib of macOS has inside, so their notices have to be in the package
-      - name: Check the notices cover the components that the libraries link
-        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/monero-c-mac-arm64/libmonero-c.dylib artifacts/monero-c-ios-arm64/libmonero-c.a artifacts/monero-c-ios-simulator-arm64/libmonero-c.a artifacts/monero-c-ios-simulator-x86_64/libmonero-c.a
-
       - name: Make the XCFramework
         run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/monero-c-mac-arm64 artifacts/monero-c-ios-arm64 artifacts/monero-c-ios-simulator-arm64 artifacts/monero-c-ios-simulator-x86_64
 

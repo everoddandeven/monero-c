@@ -43,10 +43,6 @@ jobs:
       - name: Stage the license texts
         run: cp -R artifacts/monero-c-linux-x86_64/licenses packaging/common/
 
-      # on the libraries as they are built: the strip below removes the names that it looks for
-      - name: Check the notices cover the components that the libraries link
-        run: bash packaging/common/check-notices.sh packaging/common/licenses artifacts/monero-c-linux-x86_64/libmonero-c.so artifacts/monero-c-linux-arm64/libmonero-c.so artifacts/monero-c-windows/libmonero-c.dll artifacts/monero-c-mac-arm64/libmonero-c.dylib
-
       - name: Strip the Linux and macOS libraries
         run: |
           sudo apt-get update
