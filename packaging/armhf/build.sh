@@ -5,7 +5,7 @@
 #
 #   docker run --rm -v "$PWD:/work" -w /work debian:12 env JOBS=1 bash packaging/armhf/build.sh
 #
-# build-armhf.yml does that. The steps are the ones of build-linux.yml, with the compiler of arm-linux-gnueabihf and the dependencies installed in its
+# build-containers.yml does that. The steps are the ones of build-linux.yml, with the compiler of arm-linux-gnueabihf and the dependencies installed in its
 # sysroot: the ones that the library links are built from source, as static archives, and libusb as a shared library, which is LGPL and ships next to
 # the library. The libraries that Debian takes from apt (libsodium, libzmq and the others) are the armhf ones of its multiarch. The C unit tests, which
 # need no daemon, run with qemu-user, because the runners of GitHub (x86-64, and ARM64 cores that have no 32-bit mode) cannot run the code natively.

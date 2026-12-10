@@ -1,8 +1,12 @@
-# The build of the library for musl, the C library of Alpine Linux. Called by ci.yml. It runs packaging/musl/build.sh in a container of Alpine, as
-# build-linux.yml builds in one of Debian: the dependencies are built from source and linked statically, and libusb is a shared library next to the
-# library. The C unit tests run in the container too, which is musl. The container is started with docker and not as the container of the job,
-# because the JavaScript actions of the runner would have to run in Alpine
-name: Build musl
+# The builds of the library for the Linux systems that build-linux.yml does not cover: musl, the C library of Alpine Linux (x86-64 and ARM64), and 32-bit ARM
+# with hardware floating point (armhf, ARMv7-A: Debian armhf, Raspberry Pi OS 32-bit, the RID linux-arm of .NET). Called by ci.yml. Each runs a script
+# in a container, as build-linux.yml builds in one of Debian: packaging/musl/build.sh in Alpine, and packaging/armhf/build.sh in Debian 12 on x86-64, with
+# the cross compiler of Debian. The dependencies are built from source and linked statically, and libusb is a shared library next to the library. The
+# C unit tests run in the container too, which is musl for the first; the runners of GitHub cannot run 32-bit ARM code (the ARM64 ones have cores with
+# no 32-bit mode), so the second runs them in qemu-user, in its script. The container is started with docker and not as the container of the job,
+# because the JavaScript actions of the runner would have to run in Alpine. These builds are slow, so they are apart from build-linux.yml: the tests
+# and the packages of the glibc builds don't wait for them
+name: Build in containers
 
 on:
   workflow_call:
@@ -14,7 +18,7 @@ jobs:
   build:
     name: ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: ${{ matrix.timeout }}
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
@@ -24,10 +28,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            arch: linux-musl-x86_64
-          - os: ubuntu-24.04-arm
-            arch: linux-musl-arm64
+          - arch: linux-musl-x86_64
+            os: ubuntu-24.04
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            command: apk add --no-cache bash > /dev/null && bash packaging/musl/build.sh
+            timeout: 120
+          - arch: linux-musl-arm64
+            os: ubuntu-24.04-arm
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            command: apk add --no-cache bash > /dev/null && bash packaging/musl/build.sh
+            timeout: 120
+          - arch: linux-armhf
+            os: ubuntu-24.04
+            image: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+            command: bash packaging/armhf/build.sh
+            timeout: 180
 
     steps:
       - name: Checkout repository
@@ -50,12 +65,14 @@ jobs:
           path: boost-install
           key: boost-1.85.0-${{ matrix.arch }}-1
 
-      # the image is the one of a multi-arch index, which gives each runner its own. The script leaves the files to the user of the runner
+      # the image of Alpine is the one of a multi-arch index, which gives each runner its own. The script leaves the files to the user of the runner
       - name: Build the library and run the unit tests
+        env:
+          IMAGE: ${{ matrix.image }}
+          COMMAND: ${{ matrix.command }}
         run: |
           docker run --rm --env JOBS=3 --env HOST_UID="$(id -u)" --env HOST_GID="$(id -g)" --volume "$PWD:/work" --workdir /work \
-            alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f \
-            sh -c 'apk add --no-cache bash > /dev/null && bash packaging/musl/build.sh'
+            "$IMAGE" sh -c "$COMMAND"
 
       # only main saves, as it does for ccache. The cache is saved here and not at the end, so that a later failure does not lose it
       - name: Save boost
@@ -65,7 +82,7 @@ jobs:
           path: boost-install
           key: boost-1.85.0-${{ matrix.arch }}-1
 
-      - name: Upload the musl build
+      - name: Upload the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-c-${{ matrix.arch }}

@@ -4,7 +4,7 @@
 #
 #   docker run --rm -v "$PWD:/work" -w /work alpine:3.22 sh -c 'apk add --no-cache bash && JOBS=1 bash packaging/musl/build.sh'
 #
-# build-musl.yml does that for x86-64 and ARM64. The steps are the ones of build-linux.yml: the dependencies that the library links are built
+# build-containers.yml does that for x86-64 and ARM64. The steps are the ones of build-linux.yml: the dependencies that the library links are built
 # from source, as static archives, and libusb as a shared library, which is LGPL and ships next to the library. The libraries that Debian takes from
 # apt (libsodium and libzmq) are built here too, because Alpine has no static libzmq. What differs from glibc: OpenSSL is built without async (musl
 # has no ucontext), the flags have no FORTIFY_SOURCE (musl ignores it), and the library needs libstdc++ and libgcc_s of the system, as the one of glibc.

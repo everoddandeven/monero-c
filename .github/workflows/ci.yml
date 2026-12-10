@@ -87,23 +87,16 @@ jobs:
       actions: write # build-ios.yml replaces its ccache entries
     uses: ./.github/workflows/build-ios.yml
 
-  build-musl:
+  build-containers:
     name: build
     permissions:
       contents: read
-      actions: write # build-musl.yml replaces its ccache entries
-    uses: ./.github/workflows/build-musl.yml
-
-  build-armhf:
-    name: build
-    permissions:
-      contents: read
-      actions: write # build-armhf.yml replaces its ccache entries
-    uses: ./.github/workflows/build-armhf.yml
+      actions: write # build-containers.yml replaces its ccache entries
+    uses: ./.github/workflows/build-containers.yml
 
   package-nuget:
     name: package
-    needs: [build-linux, build-macos, build-windows, build-android, build-ios, build-musl, build-armhf]
+    needs: [build-linux, build-macos, build-windows, build-android, build-ios, build-containers]
     uses: ./.github/workflows/dotnet.yml
 
   package-android:

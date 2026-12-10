@@ -34,15 +34,13 @@ README = "README.md"
 LINUX = ".github/workflows/build-linux.yml"
 ANDROID = ".github/workflows/build-android.yml"
 IOS = ".github/workflows/build-ios.yml"
-MUSL = ".github/workflows/build-musl.yml"
-# the downloads and the build of musl are in a script, and the cache of Boost is in the workflow that runs it
+# the builds of musl and of 32-bit ARM: the downloads and the builds are in scripts, and the cache of Boost is in the workflow that runs them
+BUILD_CONTAINERS = ".github/workflows/build-containers.yml"
 MUSL_SCRIPT = "packaging/musl/build.sh"
-ARMHF = ".github/workflows/build-armhf.yml"
-# the downloads and the build of 32-bit ARM are in a script too, and the cache of Boost is in the workflow that runs it
 ARMHF_SCRIPT = "packaging/armhf/build.sh"
 MACOS = ".github/workflows/build-macos.yml"
 WINDOWS = ".github/workflows/build-windows.yml"
-CONTAINERS = (LINUX, ARMHF, ".github/workflows/ci.yml")
+CONTAINERS = (LINUX, BUILD_CONTAINERS, ".github/workflows/ci.yml")
 
 VERSION = r"(\d+\.\d+\.\d+)"
 
@@ -76,7 +74,7 @@ LIBRARIES = (
      [(tarball("zeromq", "tar.gz"), (ANDROID, IOS, MUSL_SCRIPT)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID, IOS))]),
     # Windows has the Boost of MSYS2, which is another one. The key of the cache of the build has to follow the version
     ("boost", "boostorg/boost", rf"boost-{VERSION}",
-     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, IOS, MUSL, ARMHF, MACOS)),
+     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, IOS, BUILD_CONTAINERS, MACOS)),
       (step("boost"), (LINUX, ANDROID, IOS, MACOS))]),
     ("libusb", "libusb/libusb", rf"v{VERSION}",
      [(tarball("libusb", "tar.bz2"), (LINUX, MUSL_SCRIPT, ARMHF_SCRIPT, WINDOWS, README)), (step("libusb", "shared"), (LINUX, WINDOWS))]),
