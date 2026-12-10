@@ -40,11 +40,7 @@ what it does.
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | CI (`ci.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the checks of what it links and exports and of the hardening of the binaries (steps of the builds), the packages, the unit tests on each platform and with the sanitizers, the tests against a regtest node and wallet RPC server, and the coverage; a tag makes the draft of the release, without the tests |
-| Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
-| Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
-| Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
-| Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
-| Pins (`pins.yml`) | every Monday, and the pull requests that change a build, the README or the pins | the versions of the dependencies that are fixed by hand: the files have the same one, and on Monday there is no newer release that is not in `bin/pins_held.txt` |
+| Checks (`checks.yml`) | every push to `main`, every pull request, and every Monday | markdownlint (rules of `.markdownlint-cli2.jsonc`), codespell (the words that are not typos are in `cSpell.words` of `.vscode/settings.json`), actionlint and zizmor, and the pinned versions: the files have the same one. On Monday also lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`), and there is no newer release of a pin that is not in `bin/pins_held.txt` |
 | Docs (`docs.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile; called by CI on `main` | the strict build of the documentation site and of the Doxygen reference; on `main` it publishes them with the coverage report |
 | Codacy | the end of each run of CI | sends the coverage to Codacy |
 | Cleanup Caches (`cleanup-caches.yml`) | a pull request into `main` that is closed or merged | deletes the caches that the pull request made (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
