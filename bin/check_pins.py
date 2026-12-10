@@ -34,9 +34,15 @@ README = "README.md"
 LINUX = ".github/workflows/build-linux.yml"
 ANDROID = ".github/workflows/build-android.yml"
 IOS = ".github/workflows/build-ios.yml"
+MUSL = ".github/workflows/build-musl.yml"
+# the downloads and the build of musl are in a script, and the cache of Boost is in the workflow that runs it
+MUSL_SCRIPT = "packaging/musl/build.sh"
+ARMHF = ".github/workflows/build-armhf.yml"
+# the downloads and the build of 32-bit ARM are in a script too, and the cache of Boost is in the workflow that runs it
+ARMHF_SCRIPT = "packaging/armhf/build.sh"
 MACOS = ".github/workflows/build-macos.yml"
 WINDOWS = ".github/workflows/build-windows.yml"
-CONTAINERS = (LINUX, ".github/workflows/ci.yml")
+CONTAINERS = (LINUX, ARMHF, ".github/workflows/ci.yml")
 
 VERSION = r"(\d+\.\d+\.\d+)"
 
@@ -58,24 +64,24 @@ def step(name, kind="static"):
 LIBRARIES = (
     # the 3.5 branch is the LTS, which is supported until 2030
     ("openssl", "openssl/openssl", r"openssl-(3\.5\.\d+)",
-     [(tarball("openssl", "tar.gz"), (LINUX, ANDROID, IOS, MACOS, WINDOWS, README)), (step("OpenSSL"), (LINUX, ANDROID, IOS, MACOS, WINDOWS))]),
+     [(tarball("openssl", "tar.gz"), (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, WINDOWS, README)), (step("OpenSSL"), (LINUX, ANDROID, IOS, MACOS, WINDOWS))]),
     ("unbound", "NLnetLabs/unbound", rf"release-{VERSION}",
-     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, IOS, MACOS, README)), (msys2("unbound"), (MSYS2_PINS, README)),
+     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, README)), (msys2("unbound"), (MSYS2_PINS, README)),
       (step("unbound"), (LINUX, ANDROID, IOS, MACOS))]),
     ("expat", "libexpat/libexpat", r"R_(\d+_\d+_\d+)",
-     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID, IOS)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID, IOS))]),
+     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID, IOS))]),
     ("libsodium", "jedisct1/libsodium", rf"{VERSION}-RELEASE",
-     [(tarball("libsodium", "tar.gz"), (ANDROID, IOS)), (msys2("libsodium"), (MSYS2_PINS, README)), (step("libsodium"), (ANDROID, IOS))]),
+     [(tarball("libsodium", "tar.gz"), (ANDROID, IOS, MUSL_SCRIPT)), (msys2("libsodium"), (MSYS2_PINS, README)), (step("libsodium"), (ANDROID, IOS))]),
     ("zeromq", "zeromq/libzmq", rf"v{VERSION}",
-     [(tarball("zeromq", "tar.gz"), (ANDROID, IOS)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID, IOS))]),
+     [(tarball("zeromq", "tar.gz"), (ANDROID, IOS, MUSL_SCRIPT)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID, IOS))]),
     # Windows has the Boost of MSYS2, which is another one. The key of the cache of the build has to follow the version
     ("boost", "boostorg/boost", rf"boost-{VERSION}",
-     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, IOS, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, IOS, MACOS)),
+     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, IOS, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, IOS, MUSL, ARMHF, MACOS)),
       (step("boost"), (LINUX, ANDROID, IOS, MACOS))]),
     ("libusb", "libusb/libusb", rf"v{VERSION}",
-     [(tarball("libusb", "tar.bz2"), (LINUX, WINDOWS, README)), (step("libusb", "shared"), (LINUX, WINDOWS))]),
+     [(tarball("libusb", "tar.bz2"), (LINUX, MUSL_SCRIPT, ARMHF_SCRIPT, WINDOWS, README)), (step("libusb", "shared"), (LINUX, WINDOWS))]),
     ("hidapi", "libusb/hidapi", rf"hidapi-{VERSION}",
-     [(tarball("hidapi", "tar.gz"), (LINUX, MACOS, WINDOWS, README)), (step("hidapi"), (LINUX, MACOS, WINDOWS))]),
+     [(tarball("hidapi", "tar.gz"), (LINUX, MUSL_SCRIPT, ARMHF_SCRIPT, MACOS, WINDOWS, README)), (step("hidapi"), (LINUX, MACOS, WINDOWS))]),
 )
 
 

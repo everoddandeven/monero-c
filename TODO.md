@@ -58,7 +58,8 @@ Later:
 
 - [ ] **monero-c: build on an older distribution for glibc 2.31.** Debian 11 and Ubuntu 20.04 have glibc 2.31. monero-java builds on `debian:11` and takes the security packages of bullseye from `snapshot.debian.org`, because they were removed from the mirrors, and bullseye has cmake 3.18, where monero-c asks for 3.20. Do it if there is a demand for those systems.
 - [x] **monero-c: publish from CI.** Publishing a release runs `publish-nuget.yml`, which pushed 0.4.0-alpha.1 to GitHub Packages (run 43150373264). The push to nuget.org has its own item above.
-- [ ] **monero-c: add Linux ARM32 and musl runtime assets.** The NuGet package has Android and iOS now (`android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64`, `iossimulator-x64`), built and checked but not run in an app. `linux-arm` and `linux-musl-x64` / `linux-musl-arm64` need builds of their own, and have to be tested before the package advertises those runtime identifiers.
+- [x] **monero-c: add Linux ARM32 and musl runtime assets.** The NuGet package has `android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64`, `iossimulator-x64`, `linux-musl-x64`, `linux-musl-arm64` and `linux-arm`. The musl ones are built on Alpine 3.22 (`packaging/musl/build.sh`, `build-musl.yml`) and tested on Alpine, the ARM32 one is cross-compiled on Debian 12 (`packaging/armhf/build.sh`, `build-armhf.yml`) and its C unit tests run in qemu-user.
+- [ ] **monero-c: run the new runtime assets on their platforms.** The Android and iOS libraries have never run in an app, and the `linux-arm` one never on a device (only in qemu-user). The musl and ARM32 builds are new: check the first runs of CI, and run the managed tests on a Raspberry Pi 2 or newer and on Alpine ARM64.
 
 ## Packages for other languages
 

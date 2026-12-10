@@ -27,7 +27,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MIN_PROTECTED_ABI=40
 MIN_PROTECTED_CPP=10
 MIN_PROTECTED_C=8
-MIN_FORTIFY_IMPORTS=8
+# musl has no FORTIFY_SOURCE, so the build of musl sets this to 0
+MIN_FORTIFY_IMPORTS=${MIN_FORTIFY_IMPORTS:-8}
+# the objdump of a library of another architecture, as arm-linux-gnueabihf-objdump for the 32-bit ARM one built on x86-64
+OBJDUMP=${OBJDUMP:-objdump}
 # x86_64 only: arm has no flag for the branch protection in the build
 MIN_LANDING_ABI=60
 MIN_LANDING_CPP=30
@@ -43,7 +46,7 @@ fail() {
   failed=1
 }
 
-for tool in readelf objdump awk; do
+for tool in readelf "$OBJDUMP" awk; do
   command -v "$tool" > /dev/null || { echo "$tool is needed"; exit 2; }
 done
 
@@ -67,7 +70,7 @@ section_headers=$(readelf -SW "$library")
 grep -q '\.symtab' <<< "$section_headers" || fail "the library has no symbol table, so its functions can't be counted: check the library of the build, not a stripped one"
 
 # the functions that the compiler protected, by kind
-counts=$(objdump -d --no-show-raw-insn "$library" | awk -f "$here/function_hardening.awk")
+counts=$("$OBJDUMP" -d --no-show-raw-insn "$library" | awk -f "$here/function_hardening.awk")
 echo "kind  functions  stack protector  landing pad"
 check_kind() {
   local kind="$1" min_functions="$2" min_protected="$3" min_landing="$4" line total guarded pads

@@ -19,27 +19,36 @@ jobs:
           - platform: ubuntu-22.04-x86_64
             os: ubuntu-22.04
             arch: x86_64
-            debian12: false
+            image: ""
           - platform: ubuntu-24.04-x86_64
             os: ubuntu-24.04
             arch: x86_64
-            debian12: false
+            image: ""
           - platform: debian-12-x86_64
             os: ubuntu-24.04
             arch: x86_64
-            debian12: true
+            image: mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim
           - platform: ubuntu-22.04-arm64
             os: ubuntu-22.04-arm
             arch: aarch64
-            debian12: false
+            image: ""
           - platform: ubuntu-24.04-arm64
             os: ubuntu-24.04-arm
             arch: aarch64
-            debian12: false
+            image: ""
           - platform: debian-12-arm64
             os: ubuntu-24.04-arm
             arch: aarch64
-            debian12: true
+            image: mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim
+          # musl, the C library of Alpine: the package has its own libraries, for the runtime identifier linux-musl-x64 and linux-musl-arm64
+          - platform: alpine-x86_64
+            os: ubuntu-24.04
+            arch: x86_64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-alpine
+          - platform: alpine-arm64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-alpine
 
     steps:
       - name: Checkout repository
@@ -54,23 +63,24 @@ jobs:
           path: packaging/dotnet-core/packages
 
       - name: Set up .NET
-        if: ${{ !matrix.debian12 }}
+        if: ${{ !matrix.image }}
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
 
       - name: Run C# tests
-        if: ${{ !matrix.debian12 }}
+        if: ${{ !matrix.image }}
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           test "$(uname -m)" = "$ARCH"
           dotnet test monero-c.sln --configuration Release
 
-      - name: Run C# tests on Debian 12
-        if: ${{ matrix.debian12 }}
+      - name: Run C# tests in a container
+        if: ${{ matrix.image }}
         env:
           ARCH: ${{ matrix.arch }}
+          IMAGE: ${{ matrix.image }}
         run: |
           docker run --rm \
             --env ARCH \
@@ -78,7 +88,7 @@ jobs:
             --env GITHUB_ACTIONS \
             --volume "$GITHUB_WORKSPACE:/workspace" \
             --workdir /workspace \
-            mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim \
+            "$IMAGE" \
             sh -c 'test "$(uname -m)" = "$ARCH" && dotnet test monero-c.sln --configuration Release'
 
   dotnet-windows-macos:

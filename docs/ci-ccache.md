@@ -4,10 +4,10 @@ The build workflows keep a ccache directory between runs, so monero-project, mon
 
 ## How it's wired
 
-- Each build has its own cache, with the name of the build as key: `ccache-linux-x86_64`, `ccache-linux-arm64`, `ccache-mac-x86_64`, `ccache-mac-arm64`, `ccache-windows`, `ccache-android-arm64` and `ccache-android-x86_64`. The workflows are `build-linux.yml`, `build-macos.yml`, `build-windows.yml` and `build-android.yml`. The tests don't compile, they use what the builds uploaded.
+- Each build has its own cache, with the name of the build as key: `ccache-linux-x86_64`, `ccache-linux-arm64`, `ccache-mac-x86_64`, `ccache-mac-arm64`, `ccache-windows`, `ccache-android-arm64`, `ccache-android-x86_64`, `ccache-ios-arm64`, `ccache-ios-simulator-arm64`, `ccache-ios-simulator-x86_64`, `ccache-linux-musl-x86_64`, `ccache-linux-musl-arm64` and `ccache-linux-armhf`. The workflows are `build-linux.yml`, `build-macos.yml`, `build-windows.yml`, `build-android.yml`, `build-ios.yml`, `build-musl.yml` and `build-armhf.yml`. The tests don't compile, they use what the builds uploaded.
 - The directory is `.ccache` in the workspace, and `/root/.ccache` on Linux: that job runs as root in a `debian:12` container, where `github.workspace` is not the path of the workspace. `CCACHE_MAXSIZE` is 1G and the cache is compressed.
 - monero-cpp and monero-c get ccache as the compiler launcher, through `CMAKE_CCACHE` (`-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache`). monero-project has its own detection of ccache, which is turned off (`-DUSE_CCACHE=OFF`) when the launcher is given, so that it is not wrapped twice.
-- What cmake doesn't build goes through ccache another way: on Linux the links of `/usr/lib/ccache` come first in `PATH`, on macOS the ones of `brew --prefix ccache`/libexec (a warning of the run says when they are not there, and the step is not cached), and on Android `CC` and `CXX` are `ccache <compiler>`.
+- What cmake doesn't build goes through ccache another way: on Linux the links of `/usr/lib/ccache` come first in `PATH`, on macOS the ones of `brew --prefix ccache`/libexec (a warning of the run says when they are not there, and the step is not cached), on Alpine (`build-musl.yml`) the ones of `/usr/lib/ccache/bin`, and on Android `CC` and `CXX` are `ccache <compiler>`.
 - Each job prints the statistics of ccache in its summary. They are reset after the restore, so they show what that run did.
 
 ## Where the cache lives

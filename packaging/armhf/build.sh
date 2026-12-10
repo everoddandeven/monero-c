@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# Builds libmonero_c.so for 32-bit ARM with hardware floating point (armhf: ARMv7-A, as Debian armhf, Raspberry Pi OS 32-bit and the RID linux-arm of
+# .NET) and checks it. It cross-compiles in a container of Debian 12 on x86-64 with the repository in the current folder, as root, and leaves the
+# library and the libusb that goes with it in dist/:
+#
+#   docker run --rm -v "$PWD:/work" -w /work debian:12 env JOBS=1 bash packaging/armhf/build.sh
+#
+# build-armhf.yml does that. The steps are the ones of build-linux.yml, with the compiler of arm-linux-gnueabihf and the dependencies installed in its
+# sysroot: the ones that the library links are built from source, as static archives, and libusb as a shared library, which is LGPL and ships next to
+# the library. The libraries that Debian takes from apt (libsodium, libzmq and the others) are the armhf ones of its multiarch. The C unit tests, which
+# need no daemon, run with qemu-user, because the runners of GitHub (x86-64, and ARM64 cores that have no 32-bit mode) cannot run the code natively.
+#
+# JOBS is the number of jobs of make, 1 by default. The libraries are installed in the sysroot of the cross compiler, and boost in boost-install/,
+# which a CI cache keeps between runs.
+# the folder of ccache is put in the PATH inside the subshell of each dependency, and not in the rest of the script
+# shellcheck disable=SC2030,SC2031
+set -euo pipefail
+
+JOBS=${JOBS:-1}
+work=$(pwd)
+triplet=arm-linux-gnueabihf
+# the sysroot of the cross compiler of Debian: its gcc looks for headers in include/ and for libraries in lib/ without a flag, CMake looks in it, and so
+# does qemu-user, with -L, for the shared libraries that a program needs
+sysroot=/usr/$triplet
+
+export DEBIAN_FRONTEND=noninteractive
+dpkg --add-architecture armhf
+for attempt in 1 2 3; do
+  timeout 300 apt-get update && break
+  [ "$attempt" -lt 3 ] || { echo "apt update failed three times"; exit 1; }
+  sleep 20
+done
+for attempt in 1 2 3; do
+  timeout 900 apt-get install -y --no-install-recommends \
+    build-essential crossbuild-essential-armhf cmake pkg-config file perl wget curl git ca-certificates ccache autoconf libtool gperf bison flex python3 \
+    bzip2 xz-utils protobuf-compiler qemu-user-static \
+    libzmq3-dev:armhf libsodium-dev:armhf libunwind-dev:armhf liblzma-dev:armhf libreadline-dev:armhf libpgm-dev:armhf libprotobuf-dev:armhf \
+    nettle-dev:armhf libevent-dev:armhf libudev-dev:armhf && break
+  [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+  echo "apt failed, a new try in 20 seconds"; sleep 20
+done
+# record versions of the distro libraries that get statically linked into the shipped binary
+dpkg -s libsodium-dev:armhf libprotobuf-dev:armhf libzmq3-dev:armhf | grep -E '^(Package|Version)' | sed 's/^/apt library: /'
+"$triplet-gcc" --version | head -1
+
+# the flags of build-linux.yml. The stack clash protection is not in the compiler for this architecture, and the library has none of the branch
+# protection of x86 and ARM64
+export CFLAGS="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2"
+export CXXFLAGS="$CFLAGS -D_GLIBCXX_ASSERTIONS"
+# every project gets ccache as the compiler launcher, and the one of monero-project is turned off so that it is not wrapped twice
+cmake_ccache=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+export CCACHE_DIR=${CCACHE_DIR:-$work/.ccache}
+export CCACHE_MAXSIZE=1G
+export CCACHE_COMPRESS=1
+# ccache wraps the compilers that the links in this folder stand for, the ones of the cross compiler too. The steps of the dependencies put the folder
+# in the PATH, and the ones of CMake have ccache as the compiler launcher
+update-ccache-symlinks
+ccache_path=/usr/lib/ccache
+ccache --zero-stats
+# what pkg-config finds is the armhf libraries of the sysroot and of the multiarch of Debian, and not the ones of the build machine
+export PKG_CONFIG_LIBDIR=$sysroot/lib/pkgconfig:/usr/lib/$triplet/pkgconfig:/usr/share/pkgconfig
+
+# downloads a file and checks its SHA-256
+fetch() {
+  local url=$1 sum=$2 file
+  file=$(basename "$url")
+  wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 "$url"
+  echo "$sum  $file" | sha256sum -c
+}
+
+build_dir=$(mktemp -d)
+# the files of the container are root's, and the runner has to read, upload and delete them, also when the build fails
+cleanup() {
+  rm -rf "$build_dir"
+  if [ -n "${HOST_UID:-}" ]; then chown -R "$HOST_UID:${HOST_GID:-$HOST_UID}" "$work"; fi
+}
+trap cleanup EXIT
+
+# the file of CMake for every project that is built for the target
+toolchain=$build_dir/armhf.cmake
+cat > "$toolchain" <<EOF
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR arm)
+set(CMAKE_C_COMPILER $triplet-gcc)
+set(CMAKE_CXX_COMPILER $triplet-g++)
+set(CMAKE_FIND_ROOT_PATH $sysroot)
+set(CMAKE_PREFIX_PATH $sysroot)
+# programs, as protoc, are the ones of the build machine, and libraries and headers are the ones of the target
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
+# the programs that the build runs, as the tests, run in qemu-user
+set(CMAKE_CROSSCOMPILING_EMULATOR /usr/bin/qemu-arm-static;-L;$sysroot)
+EOF
+cd "$build_dir"
+
+echo "::group::OpenSSL 3.5.10 (static)"
+fetch https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+tar xzf openssl-3.5.10.tar.gz
+(cd openssl-3.5.10 && export PATH=$ccache_path:$PATH && ./Configure linux-armv4 --cross-compile-prefix="$triplet-" --prefix="$sysroot" --openssldir=/etc/ssl --libdir=lib no-shared no-tests -fPIC \
+  && make -j"$JOBS" && make install_sw)
+cp openssl-3.5.10/LICENSE.txt "$build_dir/openssl-Apache-2.0.txt"
+echo "::endgroup::"
+
+echo "::group::expat 2.11.0 (static)"
+fetch https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2 e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777
+tar -xf expat-2.11.0.tar.bz2
+(cd expat-2.11.0 && export PATH=$ccache_path:$PATH && ./configure --host="$triplet" --prefix="$sysroot" --enable-static --disable-shared --with-pic && make -j"$JOBS" && make install)
+echo "::endgroup::"
+
+echo "::group::unbound 1.26.2 (static)"
+fetch https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7
+tar xzf unbound-1.26.2.tar.gz
+# arc4random and arc4random_uniform are in glibc 2.36, and the ones that unbound finds there would make the library need it, so it builds its own, as in
+# build-linux.yml. malloc and realloc are the ones of glibc, which return a pointer for a size of 0, and a build for another machine cannot run the test
+(cd unbound-1.26.2 && export PATH=$ccache_path:$PATH && ./configure --host="$triplet" --prefix="$sysroot" --with-libexpat="$sysroot" --with-ssl="$sysroot" --enable-static --disable-shared --with-pic \
+  ac_cv_func_arc4random=no ac_cv_func_arc4random_uniform=no ac_cv_func_malloc_0_nonnull=yes ac_cv_func_realloc_0_nonnull=yes \
+  && make -j"$JOBS" && make install)
+echo "::endgroup::"
+
+echo "::group::libusb 1.0.27 (shared)"
+fetch https://github.com/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2 ffaa41d741a8a3bee244ac8e54a72ea05bf2879663c098c82fc5757853441575
+tar -xf libusb-1.0.27.tar.bz2
+(cd libusb-1.0.27 && export PATH=$ccache_path:$PATH && ./configure --host="$triplet" --prefix="$sysroot" --disable-static --enable-shared --disable-udev --with-pic && make -j"$JOBS" && make install)
+test -s "$sysroot/lib/libusb-1.0.so.0"
+echo "::endgroup::"
+
+echo "::group::hidapi 0.14.0 (static)"
+fetch https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz a5714234abe6e1f53647dd8cba7d69f65f71c558b7896ed218864ffcf405bcbd
+tar xzf hidapi-0.14.0.tar.gz
+(cd hidapi-hidapi-0.14.0 \
+  && cmake -B build -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_INSTALL_PREFIX="$sysroot" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" \
+       -DBUILD_SHARED_LIBS=OFF -DHIDAPI_WITH_HIDRAW=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 . \
+  && cmake --build build -j"$JOBS" && cmake --install build)
+echo "::endgroup::"
+
+# Boost is the same on every run, and ccache only helps with its compilation, so it is installed in a folder of its own, which the CI keeps, and then
+# copied to the sysroot. b2 is built by the compiler of this machine, and the libraries by the one of the target
+echo "::group::boost 1.85.0 (static)"
+if [ ! -s "$work/boost-install/lib/libboost_system.a" ]; then
+  fetch https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2 7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617
+  tar xf boost_1_85_0.tar.bz2
+  (cd boost_1_85_0 \
+    && ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread \
+    && echo "using gcc : arm : $triplet-g++ ;" > user-config.jam \
+    && PATH=$ccache_path:$PATH ./b2 -j"$JOBS" --user-config=user-config.jam toolset=gcc-arm target-os=linux architecture=arm address-model=32 abi=aapcs binary-format=elf \
+         --prefix="$work/boost-install" cxxflags="-fPIC $CXXFLAGS" cflags="-fPIC $CFLAGS" link=static runtime-link=shared boost.locale.icu=off install \
+    && mkdir -p "$work/boost-install/share/doc/boost" && cp LICENSE_1_0.txt "$work/boost-install/share/doc/boost/")
+fi
+cp -R "$work/boost-install/." "$sysroot/"
+echo "::endgroup::"
+
+cd "$work"
+
+echo "::group::monero-project"
+(cd external/monero-cpp/external/monero-project && mkdir -p build/release && cd build/release \
+  && cmake -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DSTATIC=ON -DBUILD_64=OFF -DARCH=armv7-a -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF \
+       "${cmake_ccache[@]}" -DUSE_CCACHE=OFF ../../ \
+  && make -j"$JOBS" wallet cryptonote_protocol)
+echo "::endgroup::"
+
+echo "::group::monero-cpp"
+(cd external/monero-cpp && mkdir -p build && cd build \
+  && cmake -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT="$sysroot" \
+       -DBoost_NO_SYSTEM_PATHS=ON "${cmake_ccache[@]}" .. \
+  && cmake --build . --target monero-cpp-static -j"$JOBS")
+echo "::endgroup::"
+
+echo "::group::monero-c"
+# the files of the build are copied and run by the name libmonero_c.so, so it has no version in its soname, as the other builds of the CI
+mkdir -p build
+(cd build \
+  && cmake -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DMONERO_C_STATIC_DEPENDENCIES=ON \
+       -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH="$sysroot/lib/libusb-1.0.so" -DBOOST_ROOT="$sysroot" -DBoost_NO_SYSTEM_PATHS=ON "${cmake_ccache[@]}" .. \
+  && grep -Fxq "MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=$sysroot/lib/libusb-1.0.so" CMakeCache.txt \
+  && cmake --build . -j"$JOBS")
+echo "::endgroup::"
+
+ccache --show-stats
+
+echo "::group::checks"
+library=build/libmonero_c.so
+# the machine of the library, and what it needs from the system: glibc, the C++ library and the shared libusb
+readelf -h "$library" | grep -E 'Machine:.*ARM'
+readelf -A "$library" | grep -E 'Tag_CPU_arch|Tag_ABI_VFP_args|Tag_FP_arch'
+readelf -d "$library" | grep -E 'NEEDED|SONAME'
+unexpected=$(readelf -d "$library" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' \
+  | grep -Ev '^(libc\.so\.6|libm\.so\.6|libstdc\+\+\.so\.6|libgcc_s\.so\.1|ld-linux-armhf\.so\.3|libusb-1\.0\.so\.0)$' || true)
+if [ -n "$unexpected" ]; then echo "the library needs what the system may not have: $unexpected"; exit 1; fi
+# the floor of glibc is the one of the other Linux builds
+floor=$("$triplet-objdump" -T "$library" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+echo "glibc floor: $floor"
+test "$(printf '%s\n%s\n' GLIBC_2.34 "$floor" | sort -V | tail -1)" = GLIBC_2.34 || { echo "the glibc floor of the library is $floor, above GLIBC_2.34"; exit 1; }
+cmake -DLIBRARY="$library" -DNM="$triplet-nm" -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+OBJDUMP="$triplet-objdump" tests/c/abi/check_elf_hardening.sh "$library"
+echo "::endgroup::"
+
+# the C unit tests, which need no daemon, run in qemu-user
+echo "::group::unit tests"
+for test in utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp; do
+  echo "monero_c_${test}_unit_tests"
+  timeout 1800 qemu-arm-static -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"
+done
+echo "::endgroup::"
+
+mkdir -p dist
+cp build/libmonero_c.so dist/
+cp -L "$sysroot/lib/libusb-1.0.so.0" dist/

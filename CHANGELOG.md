@@ -39,6 +39,10 @@
 * The NuGet package has the libraries of Android and iOS: `android-arm64` and `android-x64` (the `.so` of the Android archive), and `ios-arm64`, `iossimulator-arm64`
   and `iossimulator-x64`, static archives that the package gives to .NET for iOS with a `NativeReference` (`build/Monero.Native.targets`). None of them has run in
   an app yet, and the iOS ones need `DllImport("monero_c")` to be resolved to the program itself: see the README of the package.
+* The NuGet package has the libraries for musl, the C library of Alpine Linux (`linux-musl-x64` and `linux-musl-arm64`, built on Alpine 3.22 by
+  `packaging/musl/build.sh`), and for 32-bit ARM with hardware floating point (`linux-arm`: ARMv7-A, Debian armhf and Raspberry Pi OS 32-bit on a Pi 2 or newer, cross-compiled
+  by `packaging/armhf/build.sh`). Each has libusb next to it, as the glibc ones. The musl libraries are tested with the C unit tests and the managed tests on Alpine, the
+  ARM32 one with the C unit tests in qemu-user, as no runner of GitHub runs 32-bit ARM code. They are not in the archives of the release, the Dart package or the JAR yet.
 * The release has the `.rpm` packages for Fedora and AlmaLinux 10, next to the `.deb` ones. A prerelease has a `-` in the file name where the package has
   a `~`, because GitHub changes that character. They need libstdc++ 3.4.30, so they don't install on Red Hat Enterprise Linux 9.
 * The library of Linux has a version in its soname: `libmonero_c.so.0.4` for the ABI 0.4, which is the major version once there is one and `0.<minor>`
