@@ -128,7 +128,7 @@ jobs:
   # The tests that need no daemon: the C unit tests of each platform, the ones of Linux again with the sanitizers, and the managed tests of the NuGet
   # package. No test runs on a tag, which has no builds with the sanitizers and with coverage
   test-linux:
-    name: unit tests / ${{ matrix.platform }}
+    name: test / unit / ${{ matrix.platform }}
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ${{ matrix.os }}
@@ -170,7 +170,7 @@ jobs:
           done
 
   test-macos:
-    name: unit tests / ${{ matrix.platform }} on ${{ matrix.os }}
+    name: test / unit / ${{ matrix.platform }} on ${{ matrix.os }}
     needs: build-macos
     if: github.ref_type != 'tag'
     runs-on: ${{ matrix.os }}
@@ -231,7 +231,7 @@ jobs:
           done
 
   test-windows:
-    name: unit tests / windows
+    name: test / unit / windows
     needs: build-windows
     if: github.ref_type != 'tag'
     runs-on: windows-latest
@@ -276,7 +276,7 @@ jobs:
           done
 
   test-sanitizers:
-    name: unit tests (sanitizers) / linux-x86_64
+    name: test / unit (sanitizers) / linux-x86_64
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
@@ -352,7 +352,7 @@ jobs:
 
   # The tests against a regtest node and a monero-wallet-rpc server
   integration:
-    name: integration tests / linux-x86_64
+    name: test / integration / linux-x86_64
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
@@ -424,7 +424,7 @@ jobs:
         run: docker compose -f tests/c/integration/docker-compose.yml down -v
 
   integration-sanitizers:
-    name: integration tests (sanitizers) / linux-x86_64
+    name: test / integration (sanitizers) / linux-x86_64
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
@@ -504,7 +504,7 @@ jobs:
 
   # The unit and the integration tests again, on the build with coverage. Codacy and the docs read the report
   coverage:
-    name: coverage report
+    name: test / coverage
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
