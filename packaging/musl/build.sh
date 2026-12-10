@@ -141,6 +141,7 @@ echo "::endgroup::"
 
 echo "::group::monero-c"
 # the files of the build are copied and run by the name libmonero_c.so, so it has no version in its soname, as the other builds of the CI
+git apply "$work/packaging/musl/monero-c-protobuf.patch"
 mkdir -p build
 (cd build \
   && cmake -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so \
