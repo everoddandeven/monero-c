@@ -43,7 +43,7 @@ what it does.
 | Checks (`checks.yml`) | every push to `main`, every pull request, and every Monday | markdownlint (rules of `.markdownlint-cli2.jsonc`), codespell (the words that are not typos are in `cSpell.words` of `.vscode/settings.json`), actionlint and zizmor, and the pinned versions: the files have the same one. On Monday also lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`), and there is no newer release of a pin that is not in `bin/pins_held.txt` |
 | Docs (`docs.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile; called by CI on `main` | the strict build of the documentation site and of the Doxygen reference; on `main` it publishes them with the coverage report |
 | Codacy | the end of each run of CI | sends the coverage to Codacy |
-| Cleanup Caches (`cleanup-caches.yml`) | a pull request into `main` that is closed or merged | deletes the caches that the pull request made (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
+| Cleanup Caches (`cleanup-caches.yml`) | every day, and by hand (`dry-run` lists and deletes nothing) | deletes the caches of the pull requests that are closed and of the branches that are gone, with `bin/cleanup_caches.sh` (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
 
 The tests of CI run on the libraries that the builds of the same run made, so they start when the build of their platform ends. The checks are not
 required by GitHub: a maintainer merges a pull request once they pass. The cache of the builds is explained in [docs/ci-ccache.md](docs/ci-ccache.md), and a release in [RELEASING.md](RELEASING.md).

@@ -24,6 +24,7 @@ on:
       # the checks and the docs, which have workflows of their own
       - 'bin/check_*.sh'
       - 'bin/check_pins.py'
+      - 'bin/cleanup_caches.sh'
       - 'bin/pins_held.txt'
       - 'bin/docs.sh'
       - 'bin/lint_workflows.sh'
