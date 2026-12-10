@@ -22,6 +22,7 @@ curl -fsSL --retry 3 -o "$jar" "https://repo1.maven.org/maven2/net/java/dev/jna/
 # sha256sum is not on macOS, and shasum is not always on Windows
 if command -v sha256sum > /dev/null; then
   actual=$(sha256sum "$jar" | cut -d ' ' -f 1)
+  actual=${actual#\\}
 else
   actual=$(shasum -a 256 "$jar" | cut -d ' ' -f 1)
 fi
