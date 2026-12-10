@@ -5,6 +5,7 @@
 
 #include <cstddef>
 
-extern "C" __attribute__((weak, visibility("hidden"))) void __clear_cache(char *begin, char *end) {
-  sys_icache_invalidate(begin, static_cast<std::size_t>(end - begin));
+// the types of the builtin of clang, which refuses any other
+extern "C" __attribute__((weak, visibility("hidden"))) void __clear_cache(void *begin, void *end) {
+  sys_icache_invalidate(begin, static_cast<std::size_t>(static_cast<char *>(end) - static_cast<char *>(begin)));
 }
