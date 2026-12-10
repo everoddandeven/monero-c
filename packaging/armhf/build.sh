@@ -158,10 +158,12 @@ echo "::endgroup::"
 cd "$work"
 
 echo "::group::monero-project"
+# libp2p, which cryptonote_protocol links and nothing in the wallet uses, is left out: the objects of cryptonote_protocol
+# first and then its library, without the targets that it depends on
 (cd external/monero-cpp/external/monero-project && mkdir -p build/release && cd build/release \
   && cmake -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DSTATIC=ON -DBUILD_64=OFF -DARCH=armv7-a -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF \
        "${cmake_ccache[@]}" -DUSE_CCACHE=OFF ../../ \
-  && make -j"$JOBS" wallet cryptonote_protocol)
+  && make -j"$JOBS" wallet obj_cryptonote_protocol && make cryptonote_protocol/fast)
 echo "::endgroup::"
 
 echo "::group::monero-cpp"

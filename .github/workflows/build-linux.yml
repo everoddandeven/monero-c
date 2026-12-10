@@ -205,7 +205,10 @@ jobs:
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
           cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
-          make -j3 wallet cryptonote_protocol
+          # libp2p, which cryptonote_protocol links and nothing in the wallet uses, is left out: the objects of
+          # cryptonote_protocol first and then its library, without the targets that it depends on
+          make -j3 wallet obj_cryptonote_protocol
+          make cryptonote_protocol/fast
           cd ../../../../../../
 
       - name: Build monero-cpp
