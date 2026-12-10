@@ -129,7 +129,7 @@ cd "$work"
 
 echo "::group::monero-project"
 (cd external/monero-cpp/external/monero-project && mkdir -p build/release && cd build/release \
-  && cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$march" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF "${cmake_ccache[@]}" -DUSE_CCACHE=OFF ../../ \
+  && cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$march" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DSTACK_TRACE=OFF "${cmake_ccache[@]}" -DUSE_CCACHE=OFF ../../ \
   && make -j"$JOBS" wallet cryptonote_protocol)
 echo "::endgroup::"
 

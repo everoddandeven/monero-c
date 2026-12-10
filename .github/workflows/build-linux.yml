@@ -268,7 +268,7 @@ jobs:
         run: |
           cmake -DMONERO_C_VERSIONED_SONAME=ON build
           cmake --build build --target monero_c
-          ls -l build/libmonero_c.so*
+          find build -maxdepth 1 -name 'libmonero_c.so*' -printf '%M %p -> %l\n'
           readelf -d build/libmonero_c.so | grep -E 'Library soname: \[libmonero_c\.so\.[0-9.]+\]'
 
       - name: Strip the library for the packages
@@ -303,7 +303,7 @@ jobs:
             version=$(dpkg-deb -f "$deb" Version | tr '~' '-')
             cp "$deb" "deb/$(dpkg-deb -f "$deb" Package)_${version}_$(dpkg --print-architecture).deb"
           done
-          test "$(ls deb | wc -l)" -eq 2
+          test "$(find deb -type f | wc -l)" -eq 2
 
       - name: Upload the .deb packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -334,7 +334,7 @@ jobs:
             version=$(rpm -qp --queryformat '%{VERSION}' "$package" | tr '~' '-')
             cp "$package" "rpm/$(rpm -qp --queryformat '%{NAME}' "$package")-${version}-$(rpm -qp --queryformat '%{RELEASE}.%{ARCH}' "$package").rpm"
           done
-          test "$(ls rpm | wc -l)" -eq 2
+          test "$(find rpm -type f | wc -l)" -eq 2
 
       - name: Upload the .rpm packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

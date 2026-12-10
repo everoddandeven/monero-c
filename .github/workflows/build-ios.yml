@@ -136,7 +136,7 @@ jobs:
           echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | shasum -a 256 -c
           tar xzf unbound-1.26.2.tar.gz
           cd unbound-1.26.2
-          CC="$IOS_CC" CXX="$IOS_CXX" ./configure --host="$HOST" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
+          CC="$IOS_CC" CXX="$IOS_CXX" ./configure --host="$HOST" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --disable-gost --without-pythonmodule --without-pyunbound
           make -j3
           make install
 
