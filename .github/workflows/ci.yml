@@ -213,8 +213,18 @@ jobs:
           path: artifact
 
       - name: Install brew formulae (runtime libraries)
+        # the libraries that the tests load
+        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on: on the Intel
+        # runners that can be openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled), because Homebrew
+        # does not make bottles for Intel any more. So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle
+        # fail at once instead of being built
+        timeout-minutes: 10
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install libsodium openssl@3 unbound
+          brew install --force-bottle libsodium openssl@3 unbound
           # the library links these Homebrew dylibs, so each one must exist before the tests run
           for dep in $(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}'); do
             case "$dep" in
