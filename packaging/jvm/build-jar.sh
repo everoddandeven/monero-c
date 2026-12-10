@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the JAR of the library for the JVM. It has no classes: the libraries of each platform are resources in a folder named as the
-# resource prefix of JNA (linux-x86-64, linux-aarch64, darwin-x86-64, darwin-aarch64, win32-x86-64), with the libusb that the library needs
+# resource prefix of JNA (linux-x86-64, linux-aarch64, darwin-aarch64, win32-x86-64), with the libusb that the library needs
 # next to it on Linux and Windows, and the licenses are under META-INF/monero-native/.
 #
 # usage: build-jar.sh <version> <output folder> <platform>=<folder with the build of the platform>...
@@ -31,7 +31,7 @@ for entry in "$@"; do
   folder=${entry#*=}
   case $platform in
     linux-x86-64 | linux-aarch64) files="libmonero-c.so libusb-1.0.so.0" ;;
-    darwin-x86-64 | darwin-aarch64) files="libmonero-c.dylib" ;;
+    darwin-aarch64) files="libmonero-c.dylib" ;;
     win32-x86-64) files="libmonero-c.dll:monero-c.dll libusb-1.0.dll" ;;
     *) echo "unknown platform $platform" >&2; exit 1 ;;
   esac

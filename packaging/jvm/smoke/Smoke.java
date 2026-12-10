@@ -28,7 +28,10 @@ public class Smoke {
         String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
         boolean arm = arch.equals("aarch64") || arch.equals("arm64");
         if (os.contains("linux")) return arm ? "linux-aarch64" : "linux-x86-64";
-        if (os.contains("mac")) return arm ? "darwin-aarch64" : "darwin-x86-64";
+        if (os.contains("mac")) {
+            if (!arm) throw new IllegalStateException("unsupported system " + os + " " + arch + ": the library for macOS is for Apple silicon only");
+            return "darwin-aarch64";
+        }
         if (os.contains("windows")) return "win32-x86-64";
         throw new IllegalStateException("unsupported system " + os + " " + arch);
     }

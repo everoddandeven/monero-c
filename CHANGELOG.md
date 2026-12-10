@@ -30,6 +30,10 @@
 
 ### Changed
 
+* **Breaking:** there is no library for macOS on Intel. Homebrew no longer makes bottles for Intel, so the Intel runner built formulae from source and its jobs
+  were slow and failed. The archive `mac-x86_64`, the Dart target, the NuGet runtime `osx-x64` and the JAR folder `darwin-x86-64` are gone, and the macOS slice of the
+  XCFramework is `macos-arm64`, no longer a universal file. The iOS simulator slice still has x86_64 and arm64, built on an Apple silicon runner. Build the library
+  from source for an Intel Mac, as the README says.
 * **Breaking:** the library is `libmonero-c`, with a hyphen, as the Debian and RPM packages already were: `libmonero-c.so` (soname `libmonero-c.so.0.4`),
   `libmonero-c.dylib`, `libmonero-c.dll`, `libmonero-c.a` and `libmonero-c.framework`. The CMake targets (`monero_c`, `monero_c::monero_c`), `find_package(monero_c)`,
   `monero_c.pc`, the header folder `monero_c/` and the Prefab module keep their names. A program links it with `-lmonero-c`, and `pkg-config --libs monero_c`

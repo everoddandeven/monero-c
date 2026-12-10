@@ -41,12 +41,6 @@ jobs:
           name: monero-c-windows
           path: artifacts/win32-x86-64
 
-      - name: Download the macOS x86_64 build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-c-mac-x86_64
-          path: artifacts/darwin-x86-64
-
       - name: Download the macOS arm64 build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -77,7 +71,6 @@ jobs:
           sudo apt-get install -y binutils-aarch64-linux-gnu llvm
           strip --strip-unneeded artifacts/linux-x86-64/*.so*
           aarch64-linux-gnu-strip --strip-unneeded artifacts/linux-aarch64/*.so*
-          llvm-strip -x artifacts/darwin-x86-64/*.dylib
           llvm-strip -x artifacts/darwin-aarch64/*.dylib
 
       - name: Check the stripped libraries export the C ABI
@@ -89,13 +82,13 @@ jobs:
         run: |
           bash packaging/jvm/build-jar.sh "$PACKAGE_VERSION" packaging/jvm/packages \
             linux-x86-64=artifacts/linux-x86-64 linux-aarch64=artifacts/linux-aarch64 \
-            darwin-x86-64=artifacts/darwin-x86-64 darwin-aarch64=artifacts/darwin-aarch64 \
+            darwin-aarch64=artifacts/darwin-aarch64 \
             win32-x86-64=artifacts/win32-x86-64
 
       - name: Check the JAR
         run: |
           bash packaging/jvm/check-jar.sh "packaging/jvm/packages/monero-native-jvm-$PACKAGE_VERSION.jar" \
-            linux-x86-64 linux-aarch64 darwin-x86-64 darwin-aarch64 win32-x86-64
+            linux-x86-64 linux-aarch64 darwin-aarch64 win32-x86-64
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -146,8 +139,6 @@ jobs:
             os: ubuntu-24.04-arm
           - platform: mac-arm64
             os: macos-15
-          - platform: mac-x86_64
-            os: macos-15-intel
           - platform: windows
             os: windows-latest
 

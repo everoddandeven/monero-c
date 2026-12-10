@@ -37,10 +37,6 @@ jobs:
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
-          - os: macos-15-intel
-            arch: mac-x86_64
-            cpu: x86_64
-            march: x86-64
 
     steps:
       - name: Checkout repository
@@ -51,10 +47,9 @@ jobs:
 
       - name: Install brew formulae
         # the compiler cache and the libraries that monero-project, monero-cpp and monero-c link
-        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on: on the Intel
-        # runners that can be openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled), because Homebrew
-        # does not make bottles for Intel any more. So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle
-        # fail at once instead of being built
+        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
+        # openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
+        # So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built
         timeout-minutes: 10
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -64,8 +59,7 @@ jobs:
           brew install --force-bottle ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 pkgconf
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
           echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
-          # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew on arm64, /usr/local on intel, where
-          # boost is installed too). Its headers would come before the ones of the OpenSSL below when another library puts the prefix in the include
+          # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew). Its headers would come before the ones of the OpenSSL below when another library puts the prefix in the include
           # path: unlink it. Only when it is there: brew prints an error for a formula that is not installed, which the run shows as one
           for formula in openssl@3 openssl@4; do
             if brew list --versions "$formula" > /dev/null 2>&1; then
@@ -75,7 +69,7 @@ jobs:
           # record versions of the brew libraries that get statically linked into the shipped binary
           brew list --versions | sort
 
-      # brew can't be pinned, since it installs what the image of the runner knows and the images of the two architectures differ. The versions that
+      # brew can't be pinned, since it installs what the image of the runner knows. The versions that
       # the build had are in packaging/common/brew-versions.txt, and a change is a warning of the run and a table in its summary
       - name: Check the brew versions
         run: packaging/common/check-brew-versions.sh
@@ -90,7 +84,7 @@ jobs:
       - name: Reset ccache statistics
         run: ccache --zero-stats
 
-      # not the openssl@3 of brew: the images of the two architectures have different versions of it, and the one of intel is on a branch that is no
+      # not the openssl@3 of brew: the version of the image changes with it, and it can be on a branch that is no
       # longer supported. This is the LTS that Linux and Android have. The certificates are in /etc/ssl, as macOS has them, and nothing is loaded
       # from the disk at run time (no engines and no providers)
       - name: Install OpenSSL 3.5.10 (static)

@@ -9,7 +9,7 @@ This is an alpha version. The C API can still change between versions.
 | Target | Library |
 | --- | --- |
 | Linux x64, arm64 | `libmonero-c.so` and `libusb-1.0.so.0`. glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
-| macOS x64, arm64 | `libmonero-c.dylib`. macOS 11.0 or newer |
+| macOS arm64 | `libmonero-c.dylib`. macOS 11.0 or newer |
 | Windows x64 | `libmonero-c.dll`. Windows 8 or newer |
 | Android arm64, x64 | `libmonero-c.so`. Android 9 (API 28) or newer |
 

@@ -42,7 +42,6 @@
     <Content Include="runtimes/linux-musl-x64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-musl-x64/native/" Condition="Exists('runtimes/linux-musl-x64/native/libusb-1.0.so.0')" />
     <Content Include="runtimes/linux-musl-arm64/native/libmonero-c.so" PackagePath="runtimes/linux-musl-arm64/native/" Condition="Exists('runtimes/linux-musl-arm64/native/libmonero-c.so')" />
     <Content Include="runtimes/linux-musl-arm64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-musl-arm64/native/" Condition="Exists('runtimes/linux-musl-arm64/native/libusb-1.0.so.0')" />
-    <Content Include="runtimes/osx-x64/native/libmonero-c.dylib" PackagePath="runtimes/osx-x64/native/" Condition="Exists('runtimes/osx-x64/native/libmonero-c.dylib')" />
     <Content Include="runtimes/osx-arm64/native/libmonero-c.dylib" PackagePath="runtimes/osx-arm64/native/" Condition="Exists('runtimes/osx-arm64/native/libmonero-c.dylib')" />
     <Content Include="runtimes/android-arm64/native/libmonero-c.so" PackagePath="runtimes/android-arm64/native/" Condition="Exists('runtimes/android-arm64/native/libmonero-c.so')" />
     <Content Include="runtimes/android-x64/native/libmonero-c.so" PackagePath="runtimes/android-x64/native/" Condition="Exists('runtimes/android-x64/native/libmonero-c.so')" />

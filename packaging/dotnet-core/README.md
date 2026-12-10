@@ -13,7 +13,6 @@ This is an alpha version. The C API can still change between versions.
 | `linux-arm` | Not run on a device: the C unit tests run in qemu-user (Debian 12 armhf) | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer, on ARMv7-A with hardware floating point (Debian armhf, Raspberry Pi OS 32-bit on a Pi 2 or newer). libusb is a shared library next to the library |
 | `linux-musl-x64`, `linux-musl-arm64` | Alpine 3.22 (the C unit tests and the managed tests) | musl 1.2 and the C++ library of GCC (`apk add libstdc++`). libusb is a shared library next to the library, as on glibc |
 | `win-x64` | GitHub `windows-latest` | Windows 8 or newer, the DLL imports the `api-ms-win-core-synch-l1-2-0` API set |
-| `osx-x64` | macOS 15 | macOS 11.0 or newer |
 | `osx-arm64` | macOS 15 | macOS 11.0 or newer |
 | `android-arm64`, `android-x64` | Not run: the library is built and its exports are checked | Android 9 (API 28) or newer. No libusb |
 | `ios-arm64`, `iossimulator-arm64`, `iossimulator-x64` | Not run: the library is built, and a program is linked with it | iOS 13.0 or newer. A static library, see below |

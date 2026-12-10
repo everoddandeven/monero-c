@@ -38,7 +38,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 
 4. CI runs on the tag, and its job `release` creates a **draft** GitHub release. The job fails when the tag and `MoneroNativeVersion`
    differ, when the commit is not on `main`, and when the changelog has no section for the version. The draft has:
-   * `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows) for `linux-x86_64`, `linux-arm64`, `mac-x86_64`, `mac-arm64`, `windows`,
+   * `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows) for `linux-x86_64`, `linux-arm64`, `mac-arm64`, `windows`,
      `android-arm64` and `android-x86_64`, each with the library, libusb where it has one, the public headers and the licenses. The Dart
      package downloads these, so they have to stay in the release under these names,
    * the NuGet package `Monero.Native.<version>.nupkg`,

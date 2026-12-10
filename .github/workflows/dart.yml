@@ -45,7 +45,7 @@ jobs:
 
       - name: Pack the archives and the package
         run: |
-          for platform in linux-x86_64 linux-arm64 mac-x86_64 mac-arm64 windows android-arm64 android-x86_64; do
+          for platform in linux-x86_64 linux-arm64 mac-arm64 windows android-arm64 android-x86_64; do
             bash packaging/common/pack-archive.sh "$PACKAGE_VERSION" "$platform" "artifacts/monero-c-$platform" artifacts/monero-c-linux-x86_64/licenses release
           done
           bash packaging/dart/build.sh "$PACKAGE_VERSION" release

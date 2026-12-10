@@ -80,10 +80,9 @@ jobs:
 
       - name: Install brew formulae
         # ccache is the only formula that the iOS build takes from brew
-        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on: on the Intel
-        # runners that can be openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled), because Homebrew
-        # does not make bottles for Intel any more. So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle
-        # fail at once instead of being built
+        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
+        # openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
+        # So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built
         timeout-minutes: 10
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"

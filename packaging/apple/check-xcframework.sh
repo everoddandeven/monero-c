@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the zip of the XCFramework: that the macOS library is universal and loads nothing but the system, that the static libraries of iOS are
+# Checks the zip of the XCFramework: that the macOS library is for arm64 and loads nothing but the system, that the static libraries of iOS are
 # for the device and for the simulator, the headers, the module map and the licenses. Then it builds a C program and a Swift program against the
 # macOS library, and they have to print the ABI version, and a Swift program against each iOS library, which can only be linked here.
 # Run it on macOS.
@@ -29,8 +29,7 @@ slice=$(ls -d "$framework"/macos-* 2> /dev/null | head -1)
 [ -n "$slice" ] || { echo "FAIL  no macOS slice"; exit 1; }
 
 archs=$(lipo -archs "$slice/libmonero-c.dylib" 2> /dev/null)
-case " $archs " in *" x86_64 "*) ;; *) fail "libmonero-c.dylib has no x86_64 slice ($archs)" ;; esac
-case " $archs " in *" arm64 "*) ;; *) fail "libmonero-c.dylib has no arm64 slice ($archs)" ;; esac
+[ "$archs" = "arm64" ] || fail "libmonero-c.dylib is not for arm64 only ($archs)"
 # the library is the only file of the slice that is not a header, and it loads nothing from its own folder
 [ -z "$(find "$slice" -maxdepth 1 -type f ! -name libmonero-c.dylib)" ] || fail "the slice has files besides libmonero-c.dylib"
 unexpected=$(otool -L "$slice/libmonero-c.dylib" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero-c\.dylib$)' || true)

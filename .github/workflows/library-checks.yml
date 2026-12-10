@@ -126,10 +126,6 @@ jobs:
             os: macos-15
             artifact: mac-arm64
             filearch: arm64
-          - platform: mac-x86_64
-            os: macos-15-intel
-            artifact: mac-x86_64
-            filearch: x86_64
 
     steps:
       - name: Checkout repository

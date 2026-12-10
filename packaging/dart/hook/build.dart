@@ -67,9 +67,6 @@ class _Target {
     }
     // the macOS, Windows and Android libraries have no Trezor support, so they import no libusb. That matters on macOS above all: Flutter
     // makes a framework of each dylib, and a library that loads another one from its own folder would not find it
-    if (os == OS.macOS && architecture == Architecture.x64) {
-      return const _Target('mac-x86_64', 'libmonero-c.dylib');
-    }
     if (os == OS.macOS && architecture == Architecture.arm64) {
       return const _Target('mac-arm64', 'libmonero-c.dylib');
     }

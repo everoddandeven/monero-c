@@ -10,11 +10,10 @@ This is an alpha version. The C API can still change between versions.
 | --- | --- | --- | --- |
 | `linux-x86-64` | Linux, x86-64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
 | `linux-aarch64` | Linux, ARM64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
-| `darwin-x86-64` | macOS, Intel | macOS 15 | macOS 11.0 or newer |
 | `darwin-aarch64` | macOS, Apple silicon | macOS 15 | macOS 11.0 or newer |
 | `win32-x86-64` | Windows, x64 | GitHub `windows-latest` | Windows 8 or newer |
 
-The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the five folders, with the foreign function API and with [JNA](https://github.com/java-native-access/jna). The folders are named as `Platform.RESOURCE_PREFIX` of JNA, and the JNA test fails when the folder of its prefix is not in the JAR. Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
+The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the four folders, with the foreign function API and with [JNA](https://github.com/java-native-access/jna). The folders are named as `Platform.RESOURCE_PREFIX` of JNA, and the JNA test fails when the folder of its prefix is not in the JAR. Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
 
 Each folder has the same files as `runtimes/<rid>/native/` of the `Monero.Native` NuGet package: `libmonero-c.so` and `libusb-1.0.so.0` on Linux, `libmonero-c.dylib` on macOS, `monero-c.dll` and `libusb-1.0.dll` on Windows.
 

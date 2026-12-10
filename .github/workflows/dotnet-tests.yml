@@ -104,8 +104,6 @@ jobs:
             os: windows-latest
           - platform: mac-arm64
             os: macos-15
-          - platform: mac-x86_64
-            os: macos-15-intel
 
     steps:
       - name: Checkout repository

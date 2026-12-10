@@ -1,6 +1,6 @@
 # MoneroC.xcframework
 
-The libraries of monero-c as an XCFramework, for Swift and C programs on macOS and on iOS. It has `libmonero-c.dylib` for macOS (x86-64 and Apple silicon in one universal file, which loads nothing from its own folder), a static `libmonero-c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift.
+The libraries of monero-c as an XCFramework, for Swift and C programs on macOS and on iOS. It has `libmonero-c.dylib` for macOS (Apple silicon, which loads nothing from its own folder), a static `libmonero-c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -10,8 +10,8 @@ The zip `MoneroC-<version>.xcframework.zip` has `MoneroC.xcframework/`:
 
 | Path | What |
 | --- | --- |
-| `macos-arm64_x86_64/libmonero-c.dylib` | The library, universal. macOS 11.0 or newer |
-| `macos-arm64_x86_64/Headers/` | The public headers and `module.modulemap` (module `MoneroC`) |
+| `macos-arm64/libmonero-c.dylib` | The library, for Apple silicon. macOS 11.0 or newer |
+| `macos-arm64/Headers/` | The public headers and `module.modulemap` (module `MoneroC`) |
 | `ios-arm64/libmonero-c.a` | The static library for iOS devices (arm64). iOS 13.0 or newer |
 | `ios-arm64_x86_64-simulator/libmonero-c.a` | The static library for the iOS simulator, on Apple silicon and on Intel in one file. iOS 13.0 or newer |
 | `ios-*/Headers/` | The same headers and module map |
@@ -62,10 +62,10 @@ A program that is not a Swift package links the library in the folder of the sli
 
 ## Build
 
-CI makes the zip from the two macOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds of both architectures staged as the workflow does:
+CI makes the zip from the macOS build and the iOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds staged as the workflow does:
 
 ```sh
-packaging/apple/build-xcframework.sh <version> packaging/apple/packages <x86_64 folder> <arm64 folder>
+packaging/apple/build-xcframework.sh <version> packaging/apple/packages <macOS arm64 folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
 packaging/apple/check-xcframework.sh packaging/apple/packages/MoneroC-<version>.xcframework.zip 0.4.0
 ```
 
