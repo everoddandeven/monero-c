@@ -90,10 +90,10 @@ jobs:
         run: bin/install_msys2_pins.sh expat protobuf tools
 
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
-          path: .ccache
           key: ccache-windows
+          zero-stats: "false"
 
       # the statistics are kept in the cache directory, so reset them to see what this run did
       - name: Reset ccache statistics

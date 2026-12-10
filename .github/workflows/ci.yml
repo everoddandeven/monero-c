@@ -188,6 +188,13 @@ jobs:
             os: macos-15
 
     steps:
+      # only the actions of the repository: the tests run from the artifact
+      - name: Checkout the actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Download the macOS build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -196,16 +203,13 @@ jobs:
 
       - name: Install brew formulae (runtime libraries)
         # the libraries that the tests load
-        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
-        # openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
-        # So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built
         timeout-minutes: 10
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_UPGRADE: "1"
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        uses: ./.github/actions/brew-install
+        with:
+          formulae: libsodium openssl@3 unbound
+
+      - name: Check the Homebrew libraries that the library links
         run: |
-          brew install --force-bottle libsodium openssl@3 unbound
           # the library links these Homebrew dylibs, so each one must exist before the tests run
           for dep in $(otool -L artifact/libmonero-c.dylib | tail -n +2 | awk '{print $1}'); do
             case "$dep" in

@@ -47,16 +47,13 @@ jobs:
 
       - name: Install brew formulae
         # the compiler cache and the libraries that monero-project, monero-cpp and monero-c link
-        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
-        # openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
-        # So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built
         timeout-minutes: 10
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_UPGRADE: "1"
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+        uses: ./.github/actions/brew-install
+        with:
+          formulae: ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 pkgconf
+
+      - name: Unlink the OpenSSL of brew
         run: |
-          brew install --force-bottle ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 pkgconf
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
           echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
           # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew). Its headers would come before the ones of the OpenSSL below when another library puts the prefix in the include
@@ -75,14 +72,9 @@ jobs:
         run: packaging/common/check-brew-versions.sh
 
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
-          path: .ccache
           key: ccache-${{ matrix.arch }}
-
-      # the statistics are kept in the cache directory, so reset them to see what this run did
-      - name: Reset ccache statistics
-        run: ccache --zero-stats
 
       # not the openssl@3 of brew: the version of the image changes with it, and it can be on a branch that is no
       # longer supported. This is the LTS that Linux and Android have. The certificates are in /etc/ssl, as macOS has them, and nothing is loaded

@@ -80,25 +80,15 @@ jobs:
 
       - name: Install brew formulae
         # ccache is the only formula that the iOS build takes from brew
-        # `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
-        # openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
-        # So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built
         timeout-minutes: 10
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_UPGRADE: "1"
-          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
-        run: brew install --force-bottle ccache
+        uses: ./.github/actions/brew-install
+        with:
+          formulae: ccache
 
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
-          path: .ccache
           key: ccache-${{ matrix.arch }}
-
-      # the statistics are kept in the cache directory, so reset them to see what this run did
-      - name: Reset ccache statistics
-        run: ccache --zero-stats
 
       # the compilers are the ones of Xcode for the SDK, with the architecture and the oldest iOS that the library runs on. They are for the
       # dependencies that autotools and OpenSSL build; the projects of cmake take the SDK and the architecture as options. The arguments that

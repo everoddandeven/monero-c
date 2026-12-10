@@ -59,10 +59,10 @@ jobs:
           submodules: recursive
 
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
-          path: .ccache
           key: ccache-${{ matrix.arch }}
+          zero-stats: "false"
 
       # Boost is the same on every run, and ccache only helps with its compilation. The number of the key is raised when the options of b2 change
       - name: Restore boost
