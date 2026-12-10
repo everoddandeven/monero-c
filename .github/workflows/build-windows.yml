@@ -114,7 +114,7 @@ jobs:
           cd openssl-3.5.10
           prefix="$MINGW_PREFIX/opt/openssl-3.5"
           # the last two options are the hardening that the package of MSYS2 is built with, and that the gcc of MSYS2 doesn't turn on by itself: without
-          # them the share of C functions of the DLL with a stack protector falls under the minimum of library-checks.yml
+          # them the share of C functions of the DLL with a stack protector falls under the minimum of the hardening check below
           ./Configure mingw64 --prefix="$prefix" --libdir=lib no-shared no-tests no-docs no-dso no-module -fstack-protector-strong -D_FORTIFY_SOURCE=2
           # OPENSSLDIR goes to make: the Perl of MSYS2 takes C:/ for the start of a relative path, so --openssldir would put it under the prefix.
           # Configure writes gcc in the Makefile, so ccache goes in here too
@@ -238,6 +238,28 @@ jobs:
           # on Windows CMake puts the executables in the build root, see CMakeLists.txt
           cp build/monero_c_utils_unit_tests.exe build/monero_c_daemon_unit_tests.exe dist/
           cp build/monero_c_wallet_unit_tests.exe build/monero_c_wallet_keys_unit_tests.exe build/monero_c_wallet_offline_unit_tests.exe build/monero_c_wallet_multisig_unit_tests.exe build/monero_c_rpc_connection_unit_tests.exe build/monero_c_abi_unit_tests.exe build/monero_c_arguments_unit_tests.exe build/monero_c_fuzz_unit_tests.exe build/monero_c_threads_unit_tests.exe build/monero_c_cpp_unit_tests.exe dist/
+
+      # ntldd looks for the libusb DLL next to the library, which is staged with it
+      - name: Check the runtime dependencies
+        shell: msys2 {0}
+        run: |
+          objdump -f dist/libmonero-c.dll | grep -q "x86-64" || { echo "wrong native library architecture"; exit 1; }
+          ntldd_out=$(ntldd dist/libmonero-c.dll)
+          echo "$ntldd_out"
+          if echo "$ntldd_out" | grep -qiE 'libusb-1\.0\.dll.*(not found|not_found)'; then
+            echo "libusb runtime DLL was not resolved"
+            exit 1
+          fi
+          if echo "$ntldd_out" | grep -ivE 'ntdll|kernel32|kernelbase|msvcrt|ws2_32|advapi32|user32|shell32|ole32|oleaut32|rpcrt4|crypt32|bcrypt|secur32|dnsapi|iphlpapi|setupapi|cfgmgr32|gdi32|winmm|userenv|version\.dll|api-ms-win|libusb-1\.0\.dll' | grep -iE '\.dll'; then
+            echo "native library depends on non-system runtime DLLs above"
+            exit 1
+          fi
+
+      # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI and nothing else. It reads
+      # the symbols of the DLL of the build
+      - name: Check the hardening and the exports of the library
+        shell: msys2 {0}
+        run: bash tests/c/abi/check_pe_hardening.sh dist/libmonero-c.dll tests/c/abi/monero_c.symbols
 
       - name: Upload the Windows build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

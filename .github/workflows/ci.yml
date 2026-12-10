@@ -1,7 +1,7 @@
 name: CI
 
-# The builds are in build-linux.yml, build-macos.yml, build-windows.yml and build-android.yml, called from here, with the checks of what the libraries
-# link and export and the packages of the languages. The tests run on what the builds of the same run made: the library that a build uploads is the one
+# The builds are in build-linux.yml, build-macos.yml, build-windows.yml and build-android.yml, called from here, each with the checks of what its library
+# links and exports, and the packages of the languages. The tests run on what the builds of the same run made: the library that a build uploads is the one
 # that its tests load, so nothing is compiled twice. A tag v* builds and packages again and ends in a draft release, without the tests, which have
 # passed on main for its commit.
 on:
@@ -104,11 +104,6 @@ jobs:
       contents: read
       actions: write # build-armhf.yml replaces its ccache entries
     uses: ./.github/workflows/build-armhf.yml
-
-  library-checks:
-    name: library checks
-    needs: [build-linux, build-macos, build-windows, build-android]
-    uses: ./.github/workflows/library-checks.yml
 
   package-nuget:
     name: package
@@ -632,7 +627,7 @@ jobs:
     name: release
     # a tag v* ends in a draft release with the libraries and the packages; publishing the draft pushes the package to GitHub Packages
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
-    needs: [build-linux, build-macos, build-windows, build-android, library-checks, package-nuget, package-android, package-jvm, package-dart, package-apple, package-rpm, package-deb]
+    needs: [build-linux, build-macos, build-windows, build-android, package-nuget, package-android, package-jvm, package-dart, package-apple, package-rpm, package-deb]
     permissions:
       contents: write # Creates the draft GitHub release.
       actions: read # Reads the CI run of main and downloads build artifacts.

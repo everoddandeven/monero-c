@@ -39,7 +39,7 @@ what it does.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| CI (`ci.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the checks of what it links and exports and of the hardening of the binaries (`library-checks.yml`), the packages, the unit tests on each platform and with the sanitizers, the tests against a regtest node and wallet RPC server, and the coverage; a tag makes the draft of the release, without the tests |
+| CI (`ci.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the checks of what it links and exports and of the hardening of the binaries (steps of the builds), the packages, the unit tests on each platform and with the sanitizers, the tests against a regtest node and wallet RPC server, and the coverage; a tag makes the draft of the release, without the tests |
 | Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
 | Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
 | Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
@@ -60,7 +60,7 @@ A function of the library has its parts in more than one place:
    made from the headers by Doxygen), and the implementation. A function returns an error code and keeps the message for
    `monero_last_error()`, as the others do.
 2. **The exports**: the name goes in `tests/c/abi/monero_c.symbols`, the list of what the library exports, and nothing else is exported. The
-   check of the symbols of `library checks` fails otherwise.
+   check of the symbols in the build jobs fails otherwise.
 3. **The table of the arguments**: `python3 tests/c/generator/generate_argument_tests.py` rewrites `tests/c/unit/monero_c_arguments_table.h`,
    with which the unit tests call each function with a NULL in every position. `--check` fails when the table or the list of the exports
    differs from the headers.

@@ -40,11 +40,15 @@ jobs:
             arch: linux-x86_64
             cpu: x86_64
             march: x86-64
+            filearch: x86-64
+            glibc_floor: GLIBC_2.34
           - os: ubuntu-24.04-arm
             container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
             arch: linux-arm64
             cpu: arm64
             march: armv8-a
+            filearch: aarch64
+            glibc_floor: GLIBC_2.34
 
     steps:
       # actions/cache compresses with zstd when the job has it, and with gzip when it does not, and it looks a cache up by the compression that
@@ -87,6 +91,12 @@ jobs:
           done
           # record versions of the distro libraries that get statically linked into the shipped binary
           dpkg -s libsodium-dev libprotobuf-dev | grep -E '^(Package|Version)' | bin/job_summary.sh "apt libraries"
+
+      # the symbols file and the table of the argument tests are written from the headers, so a function that is added or changed is in both. It reads
+      # the repository only, so it runs before the build, on one of the two architectures
+      - name: Check the argument table
+        if: matrix.arch == 'linux-x86_64'
+        run: python3 tests/c/generator/generate_argument_tests.py --check
 
       - name: Restore ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -256,6 +266,43 @@ jobs:
           cp -L /usr/local/lib/libusb-1.0.so.0 dist/
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests build/tests/c/integration/monero_c_daemon_integration_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests build/tests/c/integration/monero_c_wallet_integration_tests dist/
+
+      # 2.34 is the release that moved the pthread and dl functions into libc.so.6. A newer version means that a library of the build calls something newer, as unbound did with arc4random
+      - name: Check the runtime dependencies
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.filearch }}
+          GLIBC_FLOOR: ${{ matrix.glibc_floor }}
+        run: |
+          # the job runs in a container, where github.workspace is not the path of the workspace
+          export LD_LIBRARY_PATH="$PWD/dist"
+          file dist/libmonero-c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file dist/libmonero-c.so)"; exit 1; }
+          for library in libmonero-c.so libusb-1.0.so.0; do
+            floor=$(objdump -T "dist/$library" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+            echo "$library glibc floor: $floor"
+            test -n "$floor" || { echo "could not determine the glibc floor of $library"; exit 1; }
+            test "$(printf '%s\n%s\n' "$GLIBC_FLOOR" "$floor" | sort -V | tail -1)" = "$GLIBC_FLOOR" || { echo "the glibc floor of $library is $floor, above $GLIBC_FLOOR"; exit 1; }
+          done
+          ldd_out=$(ldd dist/libmonero-c.so)
+          echo "$ldd_out"
+          unexpected=$(echo "$ldd_out" | awk '/=>/ {print $1} /^\// {name=$1; sub(".*/", "", name); print name}' | grep -Ev '^(linux-vdso\.so\.[0-9]+|libc\.so(\.[0-9]+)*|libm\.so(\.[0-9]+)*|libstdc\+\+\.so(\.[0-9]+)*|libgcc_s\.so(\.[0-9]+)*|libpthread\.so(\.[0-9]+)*|librt\.so(\.[0-9]+)*|libdl\.so(\.[0-9]+)*|ld-linux[^ ]*|libusb-1\.0\.so\.0|libudev\.so\.1)$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "unexpected non-system runtime dependencies:"
+            echo "$unexpected"
+            exit 1
+          fi
+          printf '%s\n' "$ldd_out" | grep -q 'libusb-1.0.so.0 =>' || { echo "libusb is not dynamically linked"; exit 1; }
+
+      - name: Check the exported symbols
+        shell: bash
+        run: cmake -DLIBRARY=dist/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+
+      # the segments, the dynamic section, and how many functions of each kind (the C ABI, C++, C) have a stack protector and a landing pad of the
+      # branch protection, which the build of 0.3.0 had in the ones of monero-project and Boost and in none of the others. It reads the symbols
+      # of the library of the build, which the archives don't have, since they are stripped
+      - name: Check the hardening of the library
+        shell: bash
+        run: tests/c/abi/check_elf_hardening.sh dist/libmonero-c.so
 
       - name: Upload the Linux build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

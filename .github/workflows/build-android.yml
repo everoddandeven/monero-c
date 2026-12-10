@@ -57,6 +57,7 @@ jobs:
             boost_arch: arm
             march: armv8-a
             filearch: aarch64
+            objdump: aarch64-linux-gnu-objdump
           - arch: android-x86_64
             abi: x86_64
             triple: x86_64-linux-android
@@ -64,6 +65,7 @@ jobs:
             boost_arch: x86
             march: x86-64
             filearch: x86-64
+            objdump: objdump
 
     steps:
       - name: Checkout repository
@@ -251,6 +253,17 @@ jobs:
           fi
           # it exports the functions of monero_c.symbols and nothing else
           cmake -DLIBRARY=build/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -DNM=llvm-nm -P tests/c/abi/check_symbols.cmake
+
+      # the segments, the dynamic section, and how many functions of each kind have a stack protector and a landing pad. It reads the symbols of the
+      # library of the build, which is not stripped, with the objdump of GNU binutils for the architecture of the library
+      - name: Check the hardening of the library
+        env:
+          OBJDUMP: ${{ matrix.objdump }}
+        run: |
+          if [ "$OBJDUMP" != objdump ]; then
+            sudo apt-get install -y binutils-aarch64-linux-gnu
+          fi
+          tests/c/abi/check_elf_hardening.sh build/libmonero-c.so
 
       - name: Stage the Android build
         run: |
