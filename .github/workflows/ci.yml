@@ -301,14 +301,16 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Install apt packages (git and the libraries of the build)
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
         timeout-minutes: 15
         run: |
           # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
           # is stopped and made again
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
           for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates make gcc libtsan2 libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates make gcc libtsan2 libsodium23 libprotobuf32 libusb-1.0-0 && break
             [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
             echo "apt failed, a new try in 20 seconds"; sleep 20
           done
@@ -454,14 +456,16 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Install apt packages (git and the libraries of the build)
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
         timeout-minutes: 15
         run: |
           # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
           # is stopped and made again
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
           for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc skopeo jq zstd libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc skopeo jq zstd libsodium23 libprotobuf32 libusb-1.0-0 && break
             [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
             echo "apt failed, a new try in 20 seconds"; sleep 20
           done
@@ -531,14 +535,16 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Install apt packages (git and the libraries of the build)
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
         timeout-minutes: 15
         run: |
           # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
           # is stopped and made again
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
           for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc lcov skopeo jq zstd libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc lcov skopeo jq zstd libsodium23 libprotobuf32 libusb-1.0-0 && break
             [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
             echo "apt failed, a new try in 20 seconds"; sleep 20
           done
