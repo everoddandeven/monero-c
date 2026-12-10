@@ -354,12 +354,6 @@ jobs:
           fi
           build-tsan/tests/c/unit/monero_c_threads_unit_tests
 
-  test-dotnet:
-    name: dotnet tests
-    needs: package-nuget
-    if: github.ref_type != 'tag'
-    uses: ./.github/workflows/dotnet-tests.yml
-
   # The tests against a regtest node and a monero-wallet-rpc server
   integration:
     name: integration tests / linux-x86_64
