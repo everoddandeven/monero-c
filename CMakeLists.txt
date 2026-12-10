@@ -311,6 +311,10 @@ set(MONERO_C_SRC_FILES
     src/daemon/monero_c_daemon.cpp
     src/wallet/monero_c_wallet.cpp
 )
+if (IOS)
+  # RandomX calls __clear_cache, which the iOS SDK does not export
+  list(APPEND MONERO_C_SRC_FILES src/common/monero_c_ios.cpp)
+endif()
 
 # compile once, build both shared and static from the objects (same as monero-cpp's own CMakeLists.txt)
 add_library(monero_c-obj OBJECT ${MONERO_C_SRC_FILES})
