@@ -19,8 +19,10 @@ set -euo pipefail
 JOBS=${JOBS:-1}
 work=$(pwd)
 triplet=arm-linux-gnueabihf
-# the sysroot of the cross compiler of Debian: its gcc looks for headers in include/ and for libraries in lib/ without a flag, CMake looks in it, and so
-# does qemu-user, with -L, for the shared libraries that a program needs
+# the sysroot of the cross compiler of Debian: its gcc looks for headers in include/ and for libraries in lib/ without a flag, and CMake looks in it.
+# qemu-user does not use it (no -L): the sysroot has the loader and the libc of libc6-armhf-cross, and the armhf libraries of apt need the ones of
+# libc6:armhf, which the cache of ld.so finds. A loader and a libc of two versions of glibc crash in pthread_create, so qemu-user runs the loader of
+# libc6:armhf (/lib/ld-linux-armhf.so.3), and the libusb that the sysroot holds is given by LD_LIBRARY_PATH
 sysroot=/usr/$triplet
 
 export DEBIAN_FRONTEND=noninteractive
@@ -35,7 +37,7 @@ for attempt in 1 2 3; do
     build-essential crossbuild-essential-armhf cmake pkg-config file perl wget curl git ca-certificates ccache autoconf libtool gperf bison flex python3 \
     bzip2 xz-utils protobuf-compiler qemu-user-static \
     libzmq3-dev:armhf libsodium-dev:armhf libunwind-dev:armhf liblzma-dev:armhf libreadline-dev:armhf libpgm-dev:armhf libprotobuf-dev:armhf \
-    nettle-dev:armhf libevent-dev:armhf libudev-dev:armhf && break
+    nettle-dev:armhf libevent-dev:armhf libudev-dev:armhf libc6:armhf libstdc++6:armhf libgcc-s1:armhf && break
   [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
   echo "apt failed, a new try in 20 seconds"; sleep 20
 done
@@ -92,8 +94,8 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
-# the programs that the build runs, as the tests, run in qemu-user
-set(CMAKE_CROSSCOMPILING_EMULATOR /usr/bin/qemu-arm-static;-L;$sysroot)
+# the programs that the build runs, as the tests, run in qemu-user, with the libusb of dist/
+set(CMAKE_CROSSCOMPILING_EMULATOR /usr/bin/qemu-arm-static;-E;LD_LIBRARY_PATH=$work/dist)
 EOF
 cd "$build_dir"
 
@@ -198,19 +200,15 @@ cmake -DLIBRARY="$library" -DNM="$triplet-nm" -DEXPECTED=tests/c/abi/monero_c.sy
 OBJDUMP="$triplet-objdump" tests/c/abi/check_elf_hardening.sh "$library"
 echo "::endgroup::"
 
-# the C unit tests, which need no daemon, run in qemu-user
+mkdir -p dist
+cp -L "$sysroot/lib/libusb-1.0.so.0" dist/
+
+# the C unit tests, which need no daemon, run in qemu-user, without -L (see the sysroot above), and find the libusb in dist/
 echo "::group::unit tests"
 for test in utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp; do
   echo "monero_c_${test}_unit_tests"
-  qemu_args=(-cpu cortex-a15)
-  if [ "$test" = utils ]; then qemu_args+=(-d guest_errors -D qemu.log -strace); fi
-  if ! timeout 1800 qemu-arm-static "${qemu_args[@]}" -L "$sysroot" "build/tests/c/unit/monero_c_${test}_unit_tests"; then
-    if [ "$test" = utils ]; then cat qemu.log; fi
-    exit 1
-  fi
+  timeout 1800 qemu-arm-static -E LD_LIBRARY_PATH="$work/dist" "build/tests/c/unit/monero_c_${test}_unit_tests"
 done
 echo "::endgroup::"
 
-mkdir -p dist
 cp build/libmonero_c.so dist/
-cp -L "$sysroot/lib/libusb-1.0.so.0" dist/
