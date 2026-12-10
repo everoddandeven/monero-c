@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 943f30f..2d85645 100644
+index 943f30f..1054798 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -61,7 +61,8 @@ message(STATUS EXTERNAL_LIBS_DIR : ${EXTERNAL_LIBS_DIR})
@@ -12,6 +12,17 @@ index 943f30f..2d85645 100644
    if (DEPENDS)
      list(APPEND EXTRA_LIBRARIES "-framework Foundation -framework IOKit -framework AppKit")
    else()
+@@ -94,8 +95,8 @@ endif()
+ # LibUSB
+ ############
+ 
+-# an Android app reaches USB devices through the Java API, so monero-project is built without libusb and hidapi there
+-if (NOT ANDROID)
++# an Android app reaches USB devices through the Java API, so monero-project is built without libusb and hidapi there, and iOS has no libusb
++if (NOT ANDROID AND NOT IOS)
+   find_library(usb_LIBRARY NAMES usb-1.0 libusb usb)
+   set(LibUSB_LIBRARIES ${usb_LIBRARY})
+ endif()
 @@ -181,7 +182,8 @@ if(APPLE)
    endif()
  endif()
