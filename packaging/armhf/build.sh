@@ -45,7 +45,7 @@ dpkg -s libsodium-dev:armhf libprotobuf-dev:armhf libzmq3-dev:armhf | grep -E '^
 
 # the flags of build-linux.yml. The stack clash protection is not in the compiler for this architecture, and the library has none of the branch
 # protection of x86 and ARM64
-export CFLAGS="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -mfpu=vfpv3-d16"
+export CFLAGS="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2"
 export CXXFLAGS="$CFLAGS -D_GLIBCXX_ASSERTIONS"
 # every project gets ccache as the compiler launcher, and the one of monero-project is turned off so that it is not wrapped twice
 cmake_ccache=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
@@ -83,6 +83,8 @@ set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR arm)
 set(CMAKE_C_COMPILER $triplet-gcc)
 set(CMAKE_CXX_COMPILER $triplet-g++)
+set(CMAKE_C_FLAGS_INIT "-mfpu=vfpv3-d16")
+set(CMAKE_CXX_FLAGS_INIT "-mfpu=vfpv3-d16")
 set(CMAKE_FIND_ROOT_PATH $sysroot)
 set(CMAKE_PREFIX_PATH $sysroot)
 # programs, as protoc, are the ones of the build machine, and libraries and headers are the ones of the target
