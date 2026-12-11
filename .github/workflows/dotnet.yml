@@ -1,4 +1,4 @@
-# The native NuGet package, made from the libraries of the builds of the run. Its managed tests are in test.yml. Called by ci.yml
+# The native NuGet package, made from the libraries of the builds of the run. Its managed tests are in test-packages.yml. Called by ci.yml
 name: .NET
 
 on:

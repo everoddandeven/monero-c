@@ -1,5 +1,5 @@
 # Called by ci.yml after the desktop builds. Strips the Linux libraries, checks that they export the C ABI, and packs the libraries of every platform into a JAR with its POM. The library is loaded from the JAR and its ABI version
-# read on Linux x86-64, with the foreign function API and with JNA, and test.yml does it on the other platforms. The release workflow adds the files to
+# read on Linux x86-64, with the foreign function API and with JNA, and test-packages.yml does it on the other platforms. The release workflow adds the files to
 # the draft release
 name: JVM archive
 

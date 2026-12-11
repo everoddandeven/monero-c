@@ -1,5 +1,5 @@
 # Called by ci.yml after the Android build. Strips the libraries, checks that they export the C ABI,
-# and packs them into an Android archive (AAR) with its POM. test.yml builds an app against the archive, as an app of a user is, and runs its test on
+# and packs them into an Android archive (AAR) with its POM. test-packages.yml builds an app against the archive, as an app of a user is, and runs its test on
 # emulators. The release workflow adds the files to the draft release
 name: Android archive
 

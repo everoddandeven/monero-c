@@ -1,6 +1,6 @@
 # Called by ci.yml after the builds. Makes the Dart package as the release does, from the archives of this run, and checks it: the version, the
 # analysis and the dry run of the publication. The tests, on each system that downloads the library from a local server, checks its SHA-256 and loads it,
-# and in a Flutter app for macOS that bundles the library (Flutter turns the dylib into a framework, which Dart does not), are in test.yml
+# and in a Flutter app for macOS that bundles the library (Flutter turns the dylib into a framework, which Dart does not), are in test-packages.yml
 name: Dart package
 
 on:
