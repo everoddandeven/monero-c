@@ -230,7 +230,7 @@ jobs:
           otool -l dist/libmonero-c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
           dependencies=$(otool -L dist/libmonero-c.dylib | tail -n +2 | awk '{print $1}')
           echo "$dependencies"
-          # the library loads nothing from its own folder: Flutter moves it into a framework of its own, and an XCFramework has one file
+          # the library loads nothing from its own folder: Flutter moves it into a framework of its own
           unexpected=$(echo "$dependencies" | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero-c\.dylib$)' || true)
           if [ -n "$unexpected" ]; then
             echo "unexpected non-system runtime dependencies:"

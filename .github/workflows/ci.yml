@@ -117,7 +117,7 @@ jobs:
 
   package-apple:
     name: package
-    needs: [build-linux, build-macos, build-ios]
+    needs: [build-linux, build-ios]
     uses: ./.github/workflows/apple.yml
 
   package-linux:

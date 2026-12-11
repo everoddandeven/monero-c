@@ -1,6 +1,6 @@
 # MoneroC.xcframework
 
-The libraries of monero-c as an XCFramework, for Swift and C programs on macOS and on iOS. It has `libmonero-c.dylib` for macOS (Apple silicon, which loads nothing from its own folder), a static `libmonero-c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift.
+The libraries of monero-c as an XCFramework, for Swift and C programs on iOS. It has a static `libmonero-c.a` for iOS devices and one for the iOS simulator, the headers, and a module map that makes `import MoneroC` work in Swift. There is no slice for macOS: an XCFramework can not have a dynamic library next to static ones. A Mac program uses `libmonero-c.dylib` of the archive `monero-c-<version>-mac-arm64.tar.gz` of the release, or the NuGet package.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -10,11 +10,9 @@ The zip `MoneroC-<version>.xcframework.zip` has `MoneroC.xcframework/`:
 
 | Path | What |
 | --- | --- |
-| `macos-arm64/libmonero-c.dylib` | The library, for Apple silicon. macOS 11.0 or newer |
-| `macos-arm64/Headers/` | The public headers and `module.modulemap` (module `MoneroC`) |
 | `ios-arm64/libmonero-c.a` | The static library for iOS devices (arm64). iOS 13.0 or newer |
 | `ios-arm64_x86_64-simulator/libmonero-c.a` | The static library for the iOS simulator, on Apple silicon and on Intel in one file. iOS 13.0 or newer |
-| `ios-*/Headers/` | The same headers and module map |
+| `ios-*/Headers/` | The public headers and `module.modulemap` (module `MoneroC`) |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/` | The licenses. The library links no libusb, so there is no source archive of it |
 
 The iOS libraries have monero-cpp, monero-project and the dependencies in the archive, because an app that links a static library has no other way to get them. The module map names the system libraries that they need, `c++` and `iconv`, and Xcode links them when the app imports `MoneroC`. They are built without Trezor and Ledger, which need HID and USB that an iOS app does not have, and without libusb. Mac Catalyst and visionOS have no slice.
@@ -42,11 +40,10 @@ if monero_utils_get_abi_version(&major, &minor, &patch) == MONERO_OK {
 
 Call `monero_utils_get_abi_version()` after the program starts and compare the major and minor versions with the ones your code was written for. While the major version is 0, a different minor version can break callers.
 
-A program that is not a Swift package links the library in the folder of the slice: `-I <slice>/Headers -L <slice> -lmonero-c -Wl,-rpath,<slice>`. The check of the CI does it with `cc` and with `swiftc`, in [`smoke/`](smoke).
+A program that is not a Swift package links the library in the folder of the slice: `-I <slice>/Headers -L <slice> -lmonero-c`. The check of the CI links [`smoke/smoke.swift`](smoke/smoke.swift) against each slice.
 
 ## Limits
 
-* A dynamic library is not copied into an app bundle by Xcode as a framework is. A Mac app has to copy `libmonero-c.dylib` into the folder of its bundle where its executable finds it (`@rpath`), and sign it. This is not tested.
 * The libraries are signed ad hoc, not with a Developer ID, and they are not notarized.
 * The static library of iOS has its own OpenSSL, Boost and the other dependencies, and exports all of their symbols. An app that links another copy of one of them, such as OpenSSL, can get a duplicate symbol at link time.
 * iOS has no file with the certificates of the system. To connect to a daemon with TLS and `sslVerify` on, give the library a PEM file with `SSL_CERT_FILE` before the first connection.
@@ -62,14 +59,14 @@ A program that is not a Swift package links the library in the folder of the sli
 
 ## Build
 
-CI makes the zip from the macOS build and the iOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds staged as the workflow does:
+CI makes the zip from the iOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds staged as the workflow does:
 
 ```sh
-packaging/apple/build-xcframework.sh <version> packaging/apple/packages <macOS arm64 folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
-packaging/apple/check-xcframework.sh packaging/apple/packages/MoneroC-<version>.xcframework.zip 0.4.0
+packaging/apple/build-xcframework.sh <version> packaging/apple/packages <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
+packaging/apple/check-xcframework.sh packaging/apple/packages/MoneroC-<version>.xcframework.zip
 ```
 
-The version is the one of [`Version.props`](../dotnet-core/Version.props), and the last argument is the ABI version of the header. The licenses must be in `packaging/common/licenses/`: the CI takes them from the Linux build.
+The version is the one of [`Version.props`](../dotnet-core/Version.props). The licenses must be in `packaging/common/licenses/`: the CI takes them from the Linux build.
 
 ## Licenses
 

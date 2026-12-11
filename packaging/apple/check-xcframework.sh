@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
-# Checks the zip of the XCFramework: that the macOS library is for arm64 and loads nothing but the system, that the static libraries of iOS are
-# for the device and for the simulator, the headers, the module map and the licenses. Then it builds a C program and a Swift program against the
-# macOS library, and they have to print the ABI version, and a Swift program against each iOS library, which can only be linked here.
-# Run it on macOS.
+# Checks the zip of the XCFramework: that the static libraries of iOS are for the device and for the simulator, the headers, the module maps and the
+# licenses, and links a Swift program against each iOS library, which can only be linked here. Run it on macOS.
 #
-# usage: check-xcframework.sh <zip> <ABI version, such as 0.2.0>
+# usage: check-xcframework.sh <zip>
 set -u
 
-if [ "$#" -ne 2 ]; then
-  echo "usage: $0 <zip> <ABI version>" >&2
+if [ "$#" -ne 1 ]; then
+  echo "usage: $0 <zip>" >&2
   exit 2
 fi
 zip=$1
-abi=$2
 
 here=$(cd "$(dirname "$0")" && pwd)
 common=$here/../common
@@ -25,20 +22,6 @@ ditto -x -k "$zip" "$work" || { echo "FAIL  $zip is not an archive"; exit 1; }
 framework=$work/MoneroC.xcframework
 [ -d "$framework" ] || { echo "FAIL  no MoneroC.xcframework at the top of the zip"; exit 1; }
 plutil -lint "$framework/Info.plist" > /dev/null || fail "Info.plist is not valid"
-slice=$(ls -d "$framework"/macos-* 2> /dev/null | head -1)
-[ -n "$slice" ] || { echo "FAIL  no macOS slice"; exit 1; }
-
-archs=$(lipo -archs "$slice/libmonero-c.dylib" 2> /dev/null)
-[ "$archs" = "arm64" ] || fail "libmonero-c.dylib is not for arm64 only ($archs)"
-# the library is the only file of the slice that is not a header, and it loads nothing from its own folder
-[ -z "$(find "$slice" -maxdepth 1 -type f ! -name libmonero-c.dylib)" ] || fail "the slice has files besides libmonero-c.dylib"
-unexpected=$(otool -L "$slice/libmonero-c.dylib" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero-c\.dylib$)' || true)
-[ -z "$unexpected" ] || fail "libmonero-c loads more than the system: $unexpected"
-
-while read -r header; do
-  [ -s "$slice/Headers/$header" ] || fail "no header $header"
-done < "$common/headers.txt"
-grep -q 'module MoneroC' "$slice/Headers/module.modulemap" || fail "no module map"
 
 for file in LICENSE THIRD-PARTY-NOTICES.md; do
   [ -s "$framework/$file" ] || fail "no $file"
@@ -47,12 +30,6 @@ for license in $(cd "$common/licenses" && find . -type f ! -path './source/*' | 
   [ -s "$framework/licenses/$license" ] || fail "no licenses/$license"
 done
 [ ! -e "$framework/licenses/source" ] || fail "the source archive of libusb is in the XCFramework, and the library links no libusb"
-
-# the programs link the library of the XCFramework and run on the architecture of this system
-cc -I "$slice/Headers" "$here/smoke/smoke.c" -L "$slice" -lmonero-c -Wl,-rpath,"$slice" -o "$work/smoke-c" || fail "the C program does not build"
-"$work/smoke-c" "$abi" || fail "the C program does not run, or has another ABI version"
-xcrun swiftc -I "$slice/Headers" "$here/smoke/smoke.swift" -L "$slice" -lmonero-c -Xlinker -rpath -Xlinker "$slice" -o "$work/smoke-swift" || fail "the Swift program does not build"
-"$work/smoke-swift" "$abi" || fail "the Swift program does not run, or has another ABI version"
 
 # the slices of iOS: a static library each, for the device (arm64) and for the simulator (x86_64 and arm64), built for that platform. otool prints the
 # number of the platform: 2 is iOS and 7 is the simulator

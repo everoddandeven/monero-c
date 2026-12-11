@@ -31,8 +31,8 @@
 ### Changed
 
 * **Breaking:** there is no library for macOS on Intel. Homebrew no longer makes bottles for Intel, so the Intel runner built formulae from source and its jobs
-  were slow and failed. The archive `mac-x86_64`, the Dart target, the NuGet runtime `osx-x64` and the JAR folder `darwin-x86-64` are gone, and the macOS slice of the
-  XCFramework is `macos-arm64`, no longer a universal file. The iOS simulator slice still has x86_64 and arm64, built on an Apple silicon runner. Build the library
+  were slow and failed. The archive `mac-x86_64`, the Dart target, the NuGet runtime `osx-x64` and the JAR folder `darwin-x86-64` are gone, and the XCFramework
+  has no macOS slice (see below). The iOS simulator slice still has x86_64 and arm64, built on an Apple silicon runner. Build the library
   from source for an Intel Mac, as the README says.
 * **Breaking:** the library is `libmonero-c`, with a hyphen, as the Debian and RPM packages already were: `libmonero-c.so` (soname `libmonero-c.so.0.4`),
   `libmonero-c.dylib`, `libmonero-c.dll`, `libmonero-c.a` and `libmonero-c.framework`. The CMake targets (`monero_c`, `monero_c::monero_c`), `find_package(monero_c)`,
@@ -40,11 +40,11 @@
   says so. The name to load follows the file: `DllImport("monero-c")` in .NET, `System.loadLibrary("monero-c")` on Android and `Native.load("monero-c", ...)` with
   JNA. The Windows DLL of the NuGet package and of the JAR is `monero-c.dll`. The entries of this changelog about the older releases keep the old name.
 * The macOS library links no libusb. It used none of it, since monero-project is built without Trezor there, but it loaded `libusb-1.0.0.dylib` from its
-  own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked, and the
-  XCFramework needed it next to the library. The macOS archives, the XCFramework, the JAR and the NuGet package have `libmonero_c.dylib` only, and the
+  own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked. The macOS archives, the JAR and the NuGet package have `libmonero_c.dylib` only, and the
   macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
-* The XCFramework has slices for iOS: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64), next to the macOS library. They have
-  monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
+* **Breaking:** the XCFramework has slices for iOS only: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64). It has no
+  macOS slice any more, because `xcodebuild` does not make an XCFramework of a dynamic library and static ones. A Mac program uses the `mac-arm64` archive or the
+  NuGet package. The iOS libraries have monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
 * The NuGet package has the libraries of Android and iOS: `android-arm64` and `android-x64` (the `.so` of the Android archive), and `ios-arm64`, `iossimulator-arm64`
   and `iossimulator-x64`, static archives that the package gives to .NET for iOS with a `NativeReference` (`build/Monero.Native.targets`). None of them has run in
   an app yet, and the iOS ones need `DllImport("monero_c")` to be resolved to the program itself: see the README of the package.

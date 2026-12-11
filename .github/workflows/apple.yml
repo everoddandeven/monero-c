@@ -1,6 +1,5 @@
-# Called by ci.yml after the macOS and iOS builds. Makes the XCFramework of them, zips it, and checks it on a Mac: a C program and a Swift program
-# build against the macOS library and print the ABI version, and a Swift program is linked against each iOS library. The release workflow adds the
-# zip to the draft release
+# Called by ci.yml after the iOS builds. Makes the XCFramework of them, zips it, and checks it on a Mac: a Swift program is linked against each iOS
+# library. The release workflow adds the zip to the draft release
 name: Apple XCFramework
 
 on:
@@ -33,7 +32,6 @@ jobs:
           version=$(dotnet msbuild packaging/dotnet-core/monero.pkgproj -getProperty:MoneroNativeVersion)
           test -n "$version" || { echo "no version in packaging/dotnet-core/Version.props"; exit 1; }
           echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
-          echo "MONERO_C_ABI_VERSION=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)" >> "$GITHUB_ENV"
 
       - name: Check the tag matches the package version
         if: github.ref_type == 'tag'
@@ -44,10 +42,10 @@ jobs:
         run: cp -R artifacts/monero-c-linux-x86_64/licenses packaging/common/
 
       - name: Make the XCFramework
-        run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/monero-c-mac-arm64 artifacts/monero-c-ios-arm64 artifacts/monero-c-ios-simulator-arm64 artifacts/monero-c-ios-simulator-x86_64
+        run: bash packaging/apple/build-xcframework.sh "$PACKAGE_VERSION" packaging/apple/packages artifacts/monero-c-ios-arm64 artifacts/monero-c-ios-simulator-arm64 artifacts/monero-c-ios-simulator-x86_64
 
       - name: Check the XCFramework
-        run: bash packaging/apple/check-xcframework.sh "packaging/apple/packages/MoneroC-$PACKAGE_VERSION.xcframework.zip" "$MONERO_C_ABI_VERSION"
+        run: bash packaging/apple/check-xcframework.sh "packaging/apple/packages/MoneroC-$PACKAGE_VERSION.xcframework.zip"
 
       - name: Upload the XCFramework
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

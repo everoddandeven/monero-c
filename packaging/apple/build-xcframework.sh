@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# Builds the XCFramework of the macOS and iOS libraries and zips it. It has a slice for each of: macOS (libmonero-c.dylib for arm64, which links no
-# libusb and is the only file), the iOS device (a static libmonero-c.a for arm64) and the iOS simulator (a static
-# libmonero-c.a, x86_64 and arm64 in one file). All have the headers and a module map, so Swift can import MoneroC. Run it on macOS, which has
-# lipo, codesign and xcodebuild.
+# Builds the XCFramework of the iOS libraries and zips it. It has a slice for the iOS device (a static libmonero-c.a for arm64) and one for the iOS
+# simulator (a static libmonero-c.a, x86_64 and arm64 in one file), both with the headers and a module map, so Swift can import MoneroC. There is no
+# slice for macOS: an XCFramework can not have a dynamic library (the dylib of macOS) next to static ones, and xcodebuild refuses it. Run it on macOS,
+# which has lipo and xcodebuild.
 #
-# usage: build-xcframework.sh <version> <output folder> <macOS arm64 folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
-# The folders are the ones that CI uploads: libmonero-c.dylib for macOS and libmonero-c.a for iOS.
+# usage: build-xcframework.sh <version> <output folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>
+# The folders are the ones that CI uploads: libmonero-c.a for iOS.
 set -euo pipefail
 
-if [ "$#" -ne 6 ]; then
-  echo "usage: $0 <version> <output folder> <macOS arm64 folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>" >&2
+if [ "$#" -ne 5 ]; then
+  echo "usage: $0 <version> <output folder> <iOS arm64 folder> <iOS simulator arm64 folder> <iOS simulator x86_64 folder>" >&2
   exit 2
 fi
 version=$1
 out=$2
-arm64=$3
-ios=$4
-simulator_arm64=$5
-simulator_x86_64=$6
+ios=$3
+simulator_arm64=$4
+simulator_x86_64=$5
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -26,11 +25,7 @@ name=MoneroC
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/macos" "$work/include" "$work/ios-device" "$work/ios-simulator"
-
-library=libmonero-c.dylib
-[ -s "$arm64/$library" ] || { echo "no $library in $arm64" >&2; exit 1; }
-cp "$arm64/$library" "$work/macos/$library"
+mkdir -p "$work/include" "$work/ios-device" "$work/ios-simulator"
 
 # a static library is not signed, and the app that links it is. The two architectures of the simulator are one file
 for folder in "$ios" "$simulator_arm64" "$simulator_x86_64"; do
@@ -55,7 +50,6 @@ module MoneroC {
 MODULEMAP
 
 xcodebuild -create-xcframework \
-  -library "$work/macos/libmonero-c.dylib" -headers "$work/include" \
   -library "$work/ios-device/libmonero-c.a" -headers "$work/include" \
   -library "$work/ios-simulator/libmonero-c.a" -headers "$work/include" \
   -output "$work/$name.xcframework"
