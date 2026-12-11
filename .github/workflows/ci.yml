@@ -52,43 +52,44 @@ env:
 
 jobs:
   build-linux:
-    # the name of the caller is the first part of the name of the checks of its jobs: "build / linux-x86_64"
-    name: build
+    # the name of the caller is the first part of the name of the checks of its jobs: "build linux / linux-x86_64", and the group that the list of jobs of the
+    # run shows them under
+    name: build linux
     permissions:
       contents: read
       actions: write # build-linux.yml replaces its ccache entries
     uses: ./.github/workflows/build-linux.yml
 
   build-macos:
-    name: build
+    name: build macos
     permissions:
       contents: read
       actions: write # build-macos.yml replaces its ccache entries
     uses: ./.github/workflows/build-macos.yml
 
   build-windows:
-    name: build
+    name: build windows
     permissions:
       contents: read
       actions: write # build-windows.yml replaces its ccache entries
     uses: ./.github/workflows/build-windows.yml
 
   build-android:
-    name: build
+    name: build android
     permissions:
       contents: read
       actions: write # build-android.yml replaces its ccache entries
     uses: ./.github/workflows/build-android.yml
 
   build-ios:
-    name: build
+    name: build ios
     permissions:
       contents: read
       actions: write # build-ios.yml replaces its ccache entries
     uses: ./.github/workflows/build-ios.yml
 
   build-containers:
-    name: build
+    name: build musl and armhf
     permissions:
       contents: read
       actions: write # build-containers.yml replaces its ccache entries
