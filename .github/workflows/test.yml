@@ -1,0 +1,993 @@
+# Called by ci.yml after the builds and the packages. The tests of the library on what the builds of the same run made: the library that a build
+# uploads is the one that its tests load, so nothing is compiled twice. Then the tests of the packages, on what the package workflows made: the NuGet
+# package in .NET on each system that it supports, the JAR on each platform, the Dart hook and a Flutter app, the AAR in an Android app on an emulator, and
+# the .deb and .rpm packages installed on Debian, Ubuntu, Fedora and AlmaLinux. A tag v* runs the tests of the packages only: the ones of the library
+# have passed on main for its commit
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp
+  MONERO_C_FUZZ_SEED: ${{ github.run_id }}
+
+jobs:
+  # The tests that need no daemon: the C unit tests of each platform, the ones of Linux again with the sanitizers, and the managed tests of the NuGet
+  # package. No test runs on a tag, which has no builds with the sanitizers and with coverage
+  unit-linux:
+    name: unit / ${{ matrix.platform }}
+    if: github.ref_type != 'tag'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            os: ubuntu-24.04
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+
+    steps:
+      - name: Download the Linux build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-${{ matrix.platform }}
+          path: artifact
+
+      - name: Install apt packages (runtime libraries)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsodium23 libunbound8
+          ldd_out=$(ldd artifact/libmonero-c.so || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Run unit tests
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
+        run: |
+          for test in $UNIT_TESTS; do
+            chmod +x "artifact/monero_c_${test}_unit_tests"
+            "artifact/monero_c_${test}_unit_tests" || exit 1
+          done
+
+  unit-macos:
+    name: unit / ${{ matrix.platform }} on ${{ matrix.os }}
+    if: github.ref_type != 'tag'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # built on macOS 15 and run on the newest macOS too, as the users of the library do
+          - platform: mac-arm64
+            os: macos-15
+          - platform: mac-arm64
+            os: macos-26
+
+    steps:
+      # only the actions of the repository: the tests run from the artifact
+      - name: Checkout the actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Download the macOS build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-${{ matrix.platform }}
+          path: artifact
+
+      - name: Install brew formulae (runtime libraries)
+        # the libraries that the tests load
+        timeout-minutes: 10
+        uses: ./.github/actions/brew-install
+        with:
+          formulae: libsodium openssl@3 unbound
+
+      - name: Check the Homebrew libraries that the library links
+        run: |
+          # the library links these Homebrew dylibs, so each one must exist before the tests run
+          for dep in $(otool -L artifact/libmonero-c.dylib | tail -n +2 | awk '{print $1}'); do
+            case "$dep" in
+              @rpath/*|/usr/lib/*|/System/Library/*) ;;
+              @loader_path/*)
+                resolved_dep="artifact/${dep#@loader_path/}"
+                test -e "$resolved_dep" || { echo "missing dependency: $dep ($resolved_dep)"; exit 1; }
+                ;;
+              *) test -e "$dep" || { echo "missing dependency: $dep"; exit 1; } ;;
+            esac
+          done
+
+      - name: Run unit tests
+        env:
+          DYLD_LIBRARY_PATH: ${{ github.workspace }}/artifact
+        run: |
+          for test in $UNIT_TESTS; do
+            chmod +x "artifact/monero_c_${test}_unit_tests"
+            "artifact/monero_c_${test}_unit_tests" || exit 1
+          done
+
+  unit-windows:
+    name: unit / windows
+    if: github.ref_type != 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Download the Windows build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-windows
+          path: artifact
+
+      # libmonero-c.dll has its libraries inside, and the C++ unit test also needs the runtime of gcc. Nothing else is installed, so the check below
+      # fails for another MinGW library that the DLL starts to need. The package database is updated, as the build job does: the one of the MSYS2
+      # installer is weeks old, and a package that MSYS2 publishes again under the same name fails its checksum
+      - name: Install MSYS2 and its MINGW64 packages
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc-libs
+            mingw-w64-x86_64-ntldd
+
+      - name: Check the runtime dependencies
+        run: |
+          # ntldd reports the Windows API sets and some system DLLs as not found, so only the MinGW libraries are checked
+          ntldd_out=$(ntldd -R artifact/libmonero-c.dll || true)
+          if printf '%s\n' "$ntldd_out" | grep -qE '^[[:space:]]*lib[^[:space:]]*\.dll => not found'; then
+            echo "$ntldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Run unit tests
+        run: |
+          for test in $UNIT_TESTS; do
+            "artifact/monero_c_${test}_unit_tests.exe" || exit 1
+          done
+
+  unit-sanitizers:
+    name: unit (sanitizers) / linux-x86_64
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler
+    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+    timeout-minutes: 60
+
+    steps:
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
+        timeout-minutes: 15
+        run: |
+          # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
+          # is stopped and made again
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
+          for attempt in 1 2 3; do
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates make gcc libtsan2 libsodium23 libprotobuf32 libusb-1.0-0 && break
+            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+            echo "apt failed, a new try in 20 seconds"; sleep 20
+          done
+          git config --global --add safe.directory '*'
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the sanitizers build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sanitizers-linux-x86_64
+          path: .
+
+      - name: Check the runtime dependencies
+        run: |
+          chmod +x build-sanitizers/tests/c/unit/* build-sanitizers/tests/c/integration/*
+          ldd_out=$(ldd build-sanitizers/libmonero-c.so || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Run unit tests (sanitizers)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/build-sanitizers
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          LSAN_OPTIONS: suppressions=tests/c/sanitizers/lsan.supp
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: make unit-test TEST_DIR=build-sanitizers
+
+      - name: Download the ThreadSanitizer build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-tsan-linux-x86_64
+          path: .
+
+      # TZ is set for the glibc of the container: without it every mktime(), which monero-project calls to restore an account, frees and copies the name of
+      # the time zone again, under a lock of the glibc that ThreadSanitizer does not see, and it reports a data race between two threads
+      - name: Run thread tests (ThreadSanitizer)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/build-tsan
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+          TZ: UTC
+        run: |
+          chmod +x build-tsan/tests/c/unit/monero_c_threads_unit_tests
+          ldd_out=$(ldd build-tsan/tests/c/unit/monero_c_threads_unit_tests || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+          build-tsan/tests/c/unit/monero_c_threads_unit_tests
+
+  # The tests against a regtest node and a monero-wallet-rpc server
+  integration:
+    name: integration / linux-x86_64
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      MONERO_C_TEST_DAEMON_URI: http://127.0.0.1:18081
+      MONERO_C_TEST_WALLET_RPC_URI: http://127.0.0.1:18082
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the Linux build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-linux-x86_64
+          path: artifact
+
+      - name: Install apt packages (runtime libraries)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsodium23 libunbound8
+          ldd_out=$(ldd artifact/libmonero-c.so || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Start the test environment (regtest monerod and monero-wallet-rpc in docker)
+        run: docker compose -f tests/c/integration/docker-compose.yml up -d
+
+      - name: Wait for monerod
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 5 -X POST "$MONERO_C_TEST_DAEMON_URI/json_rpc" -d '{"jsonrpc":"2.0","id":"0","method":"get_block_count"}' | grep -q '"count"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "monerod did not answer"; exit 1
+
+      - name: Wait for monero-wallet-rpc
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 5 -X POST "$MONERO_C_TEST_WALLET_RPC_URI/json_rpc" -d '{"jsonrpc":"2.0","id":"0","method":"get_version"}' | grep -q '"version"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "monero-wallet-rpc did not answer"; exit 1
+
+      - name: Run integration tests
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
+        run: |
+          chmod +x artifact/monero_c_daemon_integration_tests artifact/monero_c_wallet_integration_tests
+          artifact/monero_c_daemon_integration_tests
+          artifact/monero_c_wallet_integration_tests
+
+      - name: Show the container logs
+        if: failure()
+        run: docker compose -f tests/c/integration/docker-compose.yml logs
+
+      - name: Stop the test environment
+        if: always()
+        run: docker compose -f tests/c/integration/docker-compose.yml down -v
+
+  integration-sanitizers:
+    name: integration (sanitizers) / linux-x86_64
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler. A container job has no docker daemon,
+    # so the node is the monerod of the image of docker-monero-rpc, a static binary, which skopeo reads without one
+    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+    timeout-minutes: 60
+
+    steps:
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
+        timeout-minutes: 15
+        run: |
+          # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
+          # is stopped and made again
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
+          for attempt in 1 2 3; do
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc skopeo jq zstd libsodium23 libprotobuf32 libusb-1.0-0 && break
+            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+            echo "apt failed, a new try in 20 seconds"; sleep 20
+          done
+          git config --global --add safe.directory '*'
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the sanitizers build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sanitizers-linux-x86_64
+          path: .
+
+      - name: Check the runtime dependencies
+        run: |
+          chmod +x build-sanitizers/tests/c/unit/* build-sanitizers/tests/c/integration/*
+          ldd_out=$(ldd build-sanitizers/libmonero-c.so || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Get monerod
+        env:
+          # the tag of tests/c/integration/docker-compose.yml
+          MONERO_TAG: master
+        run: |
+          skopeo copy "docker://ghcr.io/libmonero/monero-daemon-rpc:$MONERO_TAG" dir:node-image
+          mkdir node
+          for layer in $(jq -r '.layers[].digest' node-image/manifest.json | sed 's/^sha256://'); do
+            tar -xf "node-image/$layer" -C node --wildcards 'usr/local/bin/monerod' 2>/dev/null || true
+          done
+          test -x node/usr/local/bin/monerod
+          node/usr/local/bin/monerod --version
+
+      # the unit tests need no node, so the leaks of the results that a node produces only show here
+      - name: Run integration tests (sanitizers)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/build-sanitizers
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          LSAN_OPTIONS: suppressions=tests/c/sanitizers/lsan.supp
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          # regtest monerod with the same settings as tests/c/integration/docker-compose.yml
+          mkdir -p "$RUNNER_TEMP/regtest-sanitizers"
+          node/usr/local/bin/monerod --regtest --offline --fixed-difficulty=1 --non-interactive --log-level=0 --hide-my-port --no-zmq --rpc-bind-ip=127.0.0.1 --rpc-bind-port=18081 --rpc-access-control-origins=* --rpc-ssl=disabled --disable-rpc-ban --p2p-bind-port=18080 --no-igd --data-dir "$RUNNER_TEMP/regtest-sanitizers" &
+          node_pid=$!
+          # stop the node, and wait until it has gone, also when a test fails and the step exits
+          trap 'kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 5 -X POST http://127.0.0.1:18081/json_rpc -d '{"jsonrpc":"2.0","id":"0","method":"get_block_count"}' | grep -q '"count"'; then break; fi
+            sleep 2
+          done
+          make integration-test TEST_DIR=build-sanitizers
+
+  # The unit and the integration tests again, on the build with coverage. Codacy and the docs read the report
+  coverage:
+    name: coverage
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    # gcov must match the compiler in the build artifact. This container has no docker daemon, so use the static monerod from docker-monero-rpc.
+    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+    timeout-minutes: 60
+
+    steps:
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
+        timeout-minutes: 15
+        run: |
+          # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
+          # is stopped and made again
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
+          for attempt in 1 2 3; do
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc lcov skopeo jq zstd libsodium23 libprotobuf32 libusb-1.0-0 && break
+            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+            echo "apt failed, a new try in 20 seconds"; sleep 20
+          done
+          git config --global --add safe.directory '*'
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the coverage build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-coverage-linux-x86_64
+          path: .
+
+      # gcov warns when a source file is newer than its notes, and the checkout is newer than the build
+      - name: Check the runtime dependencies
+        run: |
+          chmod +x build-coverage/tests/c/unit/* build-coverage/tests/c/integration/*
+          find build-coverage -name '*.gcno' -exec touch {} +
+          ldd_out=$(ldd build-coverage/libmonero-c.so || true)
+          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
+            echo "$ldd_out"
+            echo "missing runtime libraries above"; exit 1
+          fi
+
+      - name: Get monerod
+        env:
+          # the tag of tests/c/integration/docker-compose.yml
+          MONERO_TAG: master
+        run: |
+          skopeo copy "docker://ghcr.io/libmonero/monero-daemon-rpc:$MONERO_TAG" dir:node-image
+          mkdir node
+          for layer in $(jq -r '.layers[].digest' node-image/manifest.json | sed 's/^sha256://'); do
+            tar -xf "node-image/$layer" -C node --wildcards 'usr/local/bin/monerod' 2>/dev/null || true
+          done
+          test -x node/usr/local/bin/monerod
+          node/usr/local/bin/monerod --version
+
+      - name: Run unit and integration tests (with coverage)
+        env:
+          LD_LIBRARY_PATH: ${{ github.workspace }}/build-coverage
+        run: |
+          # regtest monerod with the same settings as tests/c/integration/docker-compose.yml
+          mkdir -p "$RUNNER_TEMP/regtest"
+          node/usr/local/bin/monerod --regtest --offline --fixed-difficulty=1 --non-interactive --log-level=0 --hide-my-port --no-zmq --rpc-bind-ip=127.0.0.1 --rpc-bind-port=18081 --rpc-access-control-origins=* --rpc-ssl=disabled --disable-rpc-ban --p2p-bind-port=18080 --no-igd --data-dir "$RUNNER_TEMP/regtest" &
+          node_pid=$!
+          # stop the node, and wait until it has gone, also when a test fails and the step exits
+          trap 'kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 5 -X POST http://127.0.0.1:18081/json_rpc -d '{"jsonrpc":"2.0","id":"0","method":"get_block_count"}' | grep -q '"count"'; then break; fi
+            sleep 2
+          done
+          make unit-test TEST_DIR=build-coverage
+          make integration-test TEST_DIR=build-coverage DAEMON_URI=http://127.0.0.1:18081
+
+      - name: Generate the coverage report
+        run: |
+          make coverage-report COVERAGE_TITLE="monero-c coverage @ $(printf '%.7s' "$GITHUB_SHA")"
+          sed -i "s|$GITHUB_WORKSPACE/||g" build-coverage/coverage.info
+
+      - name: Stage the coverage reports
+        run: |
+          mkdir -p coverage-report
+          cp build-coverage/coverage.info coverage-report/
+          cp -r build-coverage/coverage_html coverage-report/
+
+      - name: Upload the coverage reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-reports
+          path: coverage-report/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The managed tests, on the package that the job above made, on the systems that a user has: each Linux that the package supports, Alpine, Windows
+  # and macOS. No test runs on a tag, which ends in a draft release of what main has tested
+  nuget-linux:
+    name: nuget / ${{ matrix.platform }}
+    if: github.ref_type != 'tag'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04-x86_64
+            os: ubuntu-22.04
+            arch: x86_64
+            image: ""
+          - platform: ubuntu-24.04-x86_64
+            os: ubuntu-24.04
+            arch: x86_64
+            image: ""
+          - platform: debian-12-x86_64
+            os: ubuntu-24.04
+            arch: x86_64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim
+          - platform: ubuntu-22.04-arm64
+            os: ubuntu-22.04-arm
+            arch: aarch64
+            image: ""
+          - platform: ubuntu-24.04-arm64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+            image: ""
+          - platform: debian-12-arm64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim
+          # musl, the C library of Alpine: the package has its own libraries, for the runtime identifier linux-musl-x64 and linux-musl-arm64
+          - platform: alpine-x86_64
+            os: ubuntu-24.04
+            arch: x86_64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-alpine
+          - platform: alpine-arm64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+            image: mcr.microsoft.com/dotnet/sdk:8.0-alpine
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the NuGet package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-nuget
+          path: packaging/dotnet-core/packages
+
+      - name: Setup .NET
+        if: ${{ !matrix.image }}
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run C# tests
+        if: ${{ !matrix.image }}
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(uname -m)" = "$ARCH"
+          dotnet test monero-c.sln --configuration Release
+
+      - name: Run C# tests in a container
+        if: ${{ matrix.image }}
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm \
+            --env ARCH \
+            --env CI \
+            --env GITHUB_ACTIONS \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            "$IMAGE" \
+            sh -c 'test "$(uname -m)" = "$ARCH" && dotnet test monero-c.sln --configuration Release'
+
+  nuget-windows-macos:
+    name: nuget / ${{ matrix.platform }}
+    if: github.ref_type != 'tag'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            os: windows-latest
+          - platform: mac-arm64
+            os: macos-15
+          - platform: mac-arm64-macos-26
+            os: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the NuGet package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-nuget
+          path: packaging/dotnet-core/packages
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run C# tests
+        run: dotnet test monero-c.sln --configuration Release
+
+  # the same load on the other platforms, with the JAR of the job above
+  jar:
+    name: jar / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+          - platform: mac-arm64
+            os: macos-15
+          - platform: mac-arm64-macos-26
+            os: macos-26
+          - platform: windows
+            os: windows-latest
+
+    steps:
+      - name: Checkout the smoke test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packaging/jvm/smoke
+            src/utils
+
+      - name: Read the ABI version
+        shell: bash
+        run: echo "ABI=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)" >> "$GITHUB_ENV"
+
+      - name: Download the JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-jvm
+          path: jar
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Load the library from the JAR
+        shell: bash
+        run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/Smoke.java jar/monero-native-jvm-*.jar "$ABI"
+
+      - name: Load the library from the JAR with JNA
+        shell: bash
+        run: |
+          jna=$(bash packaging/jvm/smoke/fetch-jna.sh "$RUNNER_TEMP/jna")
+          java -cp "$jna" --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/JnaSmoke.java jar/monero-native-jvm-*.jar "$ABI"
+
+  dart:
+    name: dart / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      MATRIX_PLATFORM: ${{ matrix.platform }}
+      PYTHON: ${{ matrix.python }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            artifact: monero-c-linux-x86_64
+            platform: linux-x86_64
+            python: python3
+          - os: macos-15
+            artifact: monero-c-mac-arm64
+            platform: mac-arm64
+            python: python3
+          - os: windows-latest
+            artifact: monero-c-windows
+            platform: windows
+            python: python
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: build
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+
+      - name: Read the versions
+        run: |
+          version=$(dotnet msbuild packaging/dotnet-core/monero.pkgproj -getProperty:MoneroNativeVersion)
+          test -n "$version" || { echo "no version in packaging/dotnet-core/Version.props"; exit 1; }
+          echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "MONERO_C_ABI_VERSION=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)" >> "$GITHUB_ENV"
+
+      # the hook gets the archive and SHA256SUMS.txt from a server, as it does from a release
+      - name: Test with the library downloaded and checked
+        run: |
+          mkdir -p "serve/v$PACKAGE_VERSION" test stub-licenses
+          # the build of another system has the licenses, and what is tested is the library
+          echo "stub" > stub-licenses/README.txt
+          bash packaging/common/pack-archive.sh "$PACKAGE_VERSION" "$MATRIX_PLATFORM" build stub-licenses "serve/v$PACKAGE_VERSION"
+          # Git Bash on Windows has sha256sum and no shasum, and macOS has shasum and no sha256sum
+          if command -v sha256sum > /dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
+          (cd "serve/v$PACKAGE_VERSION" && $sum monero-c-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cp -R packaging/dart test/download
+          printf 'hooks:\n  user_defines:\n    monero_native:\n      release_url: http://127.0.0.1:8000\n' >> test/download/pubspec.yaml
+          "$PYTHON" -m http.server 8000 --bind 127.0.0.1 --directory serve &
+          server=$!
+          trap 'kill $server' EXIT
+          cd test/download
+          dart pub get
+          dart test
+
+      - name: Test with the library of a folder
+        run: |
+          mkdir -p test
+          cp -R packaging/dart test/folder
+          printf 'hooks:\n  user_defines:\n    monero_native:\n      library_dir: ../../build\n' >> test/folder/pubspec.yaml
+          cd test/folder
+          dart pub get
+          dart test
+
+      - name: Test that a wrong checksum is refused
+        run: |
+          cp -R packaging/dart test/refused
+          printf 'hooks:\n  user_defines:\n    monero_native:\n      release_url: http://127.0.0.1:8000\n' >> test/refused/pubspec.yaml
+          # the checksums of the package, which the hook reads before SHA256SUMS.txt, do not match the archive
+          archive_extension=tar.gz
+          if [ "$MATRIX_PLATFORM" = windows ]; then archive_extension=zip; fi
+          echo "0000000000000000000000000000000000000000000000000000000000000000  monero-c-$PACKAGE_VERSION-$MATRIX_PLATFORM.$archive_extension" > test/refused/checksums.txt
+          "$PYTHON" -m http.server 8000 --bind 127.0.0.1 --directory serve &
+          server=$!
+          trap 'kill $server' EXIT
+          cd test/refused
+          dart pub get
+          if dart test; then echo "the hook accepted an archive with a wrong checksum"; exit 1; fi
+
+  # Flutter makes a framework of each dylib of a code asset and changes its install name, so a library that loads another one from its own folder
+  # (as libmonero-c did with libusb) fails in an app and not in a Dart test. The app is made here: flutter create, then the package, the folder of
+  # the library and one test that runs in the app and calls the library
+  flutter-macos:
+    name: flutter / mac-arm64
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-c-mac-arm64
+          path: build
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+
+      - name: Make the app
+        run: |
+          echo "MONERO_C_ABI_VERSION=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)" >> "$GITHUB_ENV"
+          mkdir -p test
+          cd test
+          flutter create --platforms=macos --project-name monero_flutter_smoke app
+          cd app
+          rm -rf test
+          flutter pub add monero_native --path "$GITHUB_WORKSPACE/packaging/dart"
+          flutter pub add dev:integration_test --sdk flutter
+          printf 'hooks:\n  user_defines:\n    monero_native:\n      library_dir: %s\n' "$GITHUB_WORKSPACE/build" >> pubspec.yaml
+          mkdir integration_test
+          cat > integration_test/monero_native_test.dart <<'DART'
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:integration_test/integration_test.dart';
+          import 'package:monero_native/monero_native.dart';
+
+          void main() {
+            IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+            testWidgets('the library of the bundle has the ABI version of the header', (tester) async {
+              final version = abiVersion();
+              expect('${version.major}.${version.minor}.${version.patch}', const String.fromEnvironment('MONERO_C_ABI_VERSION'));
+            });
+          }
+          DART
+
+      - name: Run the app on macOS
+        working-directory: test/app
+        run: flutter test integration_test -d macos --dart-define="MONERO_C_ABI_VERSION=$MONERO_C_ABI_VERSION"
+
+      # the test passing says that the library loads. This says where it is and what it loads
+      - name: Check the library in the bundle
+        working-directory: test/app
+        run: |
+          app=$(find build/macos/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
+          test -n "$app" || { echo "no app was built"; exit 1; }
+          found=0
+          while IFS= read -r file; do
+            file -b "$file" | grep -q 'Mach-O' || continue
+            found=1
+            echo "$file"
+            otool -L "$file"
+            if otool -L "$file" | grep -q '@loader_path'; then
+              echo "the library loads another one from its own folder, which Flutter does not bundle there"
+              exit 1
+            fi
+          done < <(find "$app/Contents/Frameworks" -iname '*monero*' -type f)
+          test "$found" = 1 || { echo "no library of monero-c in the bundle"; find "$app/Contents/Frameworks" -maxdepth 2; exit 1; }
+
+  # the archive in an app: the app takes it as a dependency, builds native code against its Prefab package, and the plugin packs the libraries into the
+  # APK. The test runs the app on an emulator of Android 9, the oldest that the archive supports, and on one of Android 15 that has pages of 16 KB
+  android-app:
+    name: android app / api ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            target: default
+            page-size: 4096
+          - api: 35
+            target: google_apis_ps16k
+            page-size: 16384
+
+    env:
+      # NDK_VERSION in build-android.yml, and ndkVersion of packaging/android/smoke/app/build.gradle.kts
+      NDK_VERSION: 30.0.16248370
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-android
+          path: archive
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # the plugin asks the SDK for them, and installing them here says which ones and fails on its own step
+      - name: Install the NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "cmake;3.22.1"
+
+      # the emulator needs KVM, which the user of the runner can't use until this
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the app and run its test on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          script: bash packaging/android/check-app.sh archive/monero-native-android-*.aar connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.pageSize=${{ matrix.page-size }}
+
+  packages:
+    name: packages / ${{ matrix.system }} ${{ matrix.cpu }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    # the image is the one of a multi-arch index, which gives each runner its own
+    container: ${{ matrix.container }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # the library is built on Debian 12 with GCC 12, so it needs glibc 2.34 and libstdc++ 12, which Debian 12 and Ubuntu 22.04 have, and
+        # libstdc++ 3.4.30 for the .rpm: Red Hat Enterprise Linux 9 and what is built from it have GCC 11 and can't install it
+        include:
+          - format: deb
+            system: debian-12
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - format: deb
+            system: debian-12
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+          - format: deb
+            system: ubuntu-22.04
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+          - format: deb
+            system: ubuntu-22.04
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+          - format: deb
+            system: ubuntu-24.04
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - format: deb
+            system: ubuntu-24.04
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          - format: deb
+            system: ubuntu-26.04
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+          - format: deb
+            system: ubuntu-26.04
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+          - format: rpm
+            system: fedora-44
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+          - format: rpm
+            system: fedora-44
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+          - format: rpm
+            system: almalinux-10
+            cpu: x86_64
+            os: ubuntu-24.04
+            container: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
+          - format: rpm
+            system: almalinux-10
+            cpu: arm64
+            os: ubuntu-24.04-arm
+            container: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
+
+    steps:
+      # the image has no git, so the action reads the files of the commit from the API
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-${{ matrix.format }}-${{ matrix.cpu }}
+          path: packages
+
+      - name: Install the packages and use them
+        shell: bash
+        env:
+          FORMAT: ${{ matrix.format }}
+        run: |
+          if [ "$FORMAT" = deb ]; then
+            # apt tries again when a mirror is slow, as the Linux build does
+            printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' > /etc/apt/apt.conf.d/80-ci
+            bash packaging/cmake/check-deb.sh packages/*.deb
+          else
+            bash packaging/cmake/check-rpm.sh packages/monero-c-*.rpm
+          fi

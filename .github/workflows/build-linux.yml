@@ -359,7 +359,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      # the same install rules for the .rpm packages, which packages.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
+      # the same install rules for the .rpm packages, which test.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
       # of 64 bits in lib64, and not in lib/<multiarch> as Debian does. The dependencies of the package are the ones of the library, which
       # rpmbuild reads from it. Nothing after this step reads the install paths of the build
       - name: Make the .rpm package

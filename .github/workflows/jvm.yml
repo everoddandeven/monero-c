@@ -1,6 +1,6 @@
-# Called by ci.yml after the desktop builds. Checks that the notices cover what the libraries link, strips the Linux libraries, checks that they
-# export the C ABI, and packs the libraries of every platform into a JAR with its POM. The library is loaded from the JAR and its ABI version
-# read on every platform that the JAR has, with the foreign function API and with JNA. The release workflow adds the files to the draft release
+# Called by ci.yml after the desktop builds. Strips the Linux libraries, checks that they export the C ABI, and packs the libraries of every platform into a JAR with its POM. The library is loaded from the JAR and its ABI version
+# read on Linux x86-64, with the foreign function API and with JNA, and test.yml does it on the other platforms. The release workflow adds the files to
+# the draft release
 name: JVM archive
 
 on:
@@ -14,8 +14,6 @@ jobs:
     name: jar
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    outputs:
-      abi: ${{ steps.load.outputs.abi }}
 
     steps:
       - name: Checkout repository
@@ -101,56 +99,3 @@ jobs:
             packaging/jvm/packages/monero-native-jvm-${{ env.PACKAGE_VERSION }}.pom
           if-no-files-found: error
           retention-days: 7
-
-  # the same load on the other platforms, with the JAR of the job above
-  load:
-    name: jar on ${{ matrix.platform }}
-    needs: jar
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-arm64
-            os: ubuntu-24.04-arm
-          - platform: mac-arm64
-            os: macos-15
-          - platform: mac-arm64-macos-26
-            os: macos-26
-          - platform: windows
-            os: windows-latest
-
-    steps:
-      - name: Checkout the smoke test
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: packaging/jvm/smoke
-
-      - name: Download the JAR
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-native-jvm
-          path: jar
-
-      - name: Setup Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Load the library from the JAR
-        shell: bash
-        env:
-          ABI: ${{ needs.jar.outputs.abi }}
-        run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/Smoke.java jar/monero-native-jvm-*.jar "$ABI"
-
-      - name: Load the library from the JAR with JNA
-        shell: bash
-        env:
-          ABI: ${{ needs.jar.outputs.abi }}
-        run: |
-          jna=$(bash packaging/jvm/smoke/fetch-jna.sh "$RUNNER_TEMP/jna")
-          java -cp "$jna" --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/JnaSmoke.java jar/monero-native-jvm-*.jar "$ABI"

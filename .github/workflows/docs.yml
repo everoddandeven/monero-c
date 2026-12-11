@@ -1,7 +1,7 @@
 name: Docs
 
 # Builds the docs: the MkDocs site of docs/mkdocs, with the Doxygen reference in doxygen/ and the coverage report in coverage/. ci.yml calls it on main,
-# after its coverage job, and the site is published to GitHub Pages with the report of that run: every push to main runs CI, so the site is always the
+# after its tests, and the site is published to GitHub Pages with the report of that run: every push to main runs CI, so the site is always the
 # one of the last commit. Pull requests only build it, to see that it still builds. To publish it again, re-run the docs job of the CI run of main.
 on:
   pull_request:
@@ -66,7 +66,7 @@ jobs:
           cp donate.png docs/html/
           cp -r docs/html docs/mkdocs/site/doxygen
 
-      # the report of the coverage job of the CI run that called this workflow, at coverage/
+      # the report of the coverage job of test.yml in the CI run that called this workflow, at coverage/
       - name: Download the coverage reports
         if: github.event_name != 'pull_request'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
